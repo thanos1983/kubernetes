@@ -9,6 +9,8 @@
   roles:
     - role: ping
       tags: [ ping ]
+    - role: knative
+      tags: [ knative ]
     - role: k8sIssuer
       tags: [ k8sIssuer ]
     - role: k8sStorage

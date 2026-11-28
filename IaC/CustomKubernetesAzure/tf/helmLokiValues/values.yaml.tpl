@@ -43,10 +43,6 @@ loki:
         # Optional storage account key
         account_key: "${account_key}"
 
-# Disable minio storage
-minio:
-  enabled: false
-
 deploymentMode: SimpleScalable
 
 # Zero out replica counts of other deployment modes
@@ -70,8 +66,6 @@ distributor:
 compactor:
   replicas: 0
 indexGateway:
-  replicas: 0
-bloomCompactor:
   replicas: 0
 bloomGateway:
   replicas: 0

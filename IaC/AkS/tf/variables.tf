@@ -372,7 +372,7 @@ variable "status" {
 variable "monitoringHelmChartUrl" {
   description = "Grafana Helm charts url."
   type        = string
-  default     = "https://grafana.github.io/helm-charts"
+  default     = "https://grafana-community.github.io/helm-charts"
 }
 
 variable "container_access_type" {

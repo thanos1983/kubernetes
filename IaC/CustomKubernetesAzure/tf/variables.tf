@@ -114,6 +114,12 @@ variable "replayable" {
   default     = false
 }
 
+variable "zone" {
+  description = "The DNS zone name which will be added."
+  type        = string
+  default     = "k8sdemocluster.com"
+}
+
 variable "haproxy_k8s_nodes" {
   description = "The path to the file that will be created for the "
   type        = string
@@ -254,7 +260,7 @@ variable "kubernetes_version" {
 variable "crio_version" {
   description = "CRI-O uses the same basic project layout in OBS as Kubernetes."
   type        = string
-  default     = "v1.37.4"
+  default     = "v1.37"
 }
 
 variable "CLOUDFLARE_ZONE_ID" {
@@ -335,8 +341,14 @@ variable "issuer_name_stage" {
   default     = "letsencrypt-stage"
 }
 
-variable "monitoringHelmChartUrl" {
+variable "grafanaHelmChartUrl" {
   description = "Grafana Helm charts url."
+  type        = string
+  default     = "https://grafana.github.io/helm-charts"
+}
+
+variable "grafanaCommunityHelmChartUrl" {
+  description = "Grafana Community Helm charts url."
   type        = string
   default     = "https://grafana-community.github.io/helm-charts"
 }
@@ -414,4 +426,22 @@ variable "bypass" {
   description = "Specifies whether traffic is bypassed for Logging/Metrics/AzureServices."
   type        = list(string)
   default     = ["AzureServices"]
+}
+
+variable "directory_permission" {
+  description = "Permissions to set for directories created (before umask), expressed as string in numeric notation."
+  type        = string
+  default     = "0644"
+}
+
+variable "file_permission" {
+  description = "Permissions to set for the output file (before umask), expressed as string in numeric notation."
+  type        = string
+  default     = "0600"
+}
+
+variable "ansible_hostname" {
+  description = "The ip/name of the target host to use instead of inventory_hostname."
+  type        = string
+  default     = "localhost"
 }

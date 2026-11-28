@@ -5,7 +5,6 @@ metricsGenerator:
 tempo:
   registry: docker.io
   repository: grafana/tempo
-  tag: null
   pullPolicy: IfNotPresent
   ## Optionally specify an array of imagePullSecrets.
   ## Secrets must be manually created in the namespace.
