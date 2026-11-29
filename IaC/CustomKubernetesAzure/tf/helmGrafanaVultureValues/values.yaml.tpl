@@ -8,8 +8,11 @@ tempoAddress:
   # Monolithic Tempo HTTP query endpoint (default port 3200)
   query: ${tempoEndPointQuery}
 
+serviceMonitor:
+  enabled: false
+
 podMonitor:
-  enabled: true
+  enabled: false
   interval: 30s
 
 resources:
