@@ -26,5 +26,7 @@ pluginsManager:
       maxConcurrent: 2
 
 config:
-  pluginsDir: /build/plugins
   watchPlugins: true
+  extraArgs:
+    - "-force-theme=dark"
+  pluginsDir: /build/plugins
