@@ -1621,8 +1621,8 @@ locals {
       secretName                                   = "grafana-${var.issuer_name_prod}"
       hosts                                        = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
       commonName                                   = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
-      virtualServiceHttpRouteDestinationHost       = "grafana.${var.monitoringNamespace}.svc.cluster.local"
       virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-grafana"
+      virtualServiceHttpRouteDestinationHost       = "grafana-community.${var.monitoringNamespace}.svc.cluster.local"
     },
     openwebui = {
       virtualServiceHttpRouteDestinationPortNumber = 80
@@ -1660,7 +1660,7 @@ locals {
     }
   }
 }
-#
+
 #   nsg_rules_master_nodes = [
 #     {
 #       name                       = "SSH"
@@ -1745,6 +1745,7 @@ locals {
 #       destination_port_range     = "30000-32767"
 #     }
 #   ]
+
 # User permissions
 data "azurerm_client_config" "current" {}
 data "azurerm_subscription" "subscription" {}
