@@ -8,6 +8,8 @@ nodeAgent:
 capabilities:
   continuousScan: ${continuousScan}
   runtimeDetection: ${runtimeDetection}
+  configurationScan: ${configurationScan}
+  vulnerabilityScan: ${vulnerabilityScan}
   networkPolicyService: ${networkPolicyService}
 
 persistence:

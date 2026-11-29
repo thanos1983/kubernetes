@@ -1308,7 +1308,11 @@ locals {
       namespace        = var.istioNamespace
       repository       = "https://blob.istio.io/istio-release/charts"
       set              = []
-      values           = []
+      values = [
+        templatefile("${path.module}/helmIstiodValues/values.yaml.tpl", {
+          alloyEndpoint = "alloy.${var.monitoringNamespace}.svc.cluster.local"
+        })
+      ]
     },
     cni = {
       wait             = true
@@ -1373,10 +1377,11 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmAlloyValues/values.yaml.tpl", {
-          loggingLevel    = "info"
-          loggingFormat   = "logfmt"
-          lokiEndpointUrl = "http://loki-gateway.${var.monitoringNamespace}.svc.cluster.local:80"
-          tempoEndpoint   = "http://tempo-distributed-ingester.${var.monitoringNamespace}.svc.cluster.local:3200"
+          loggingLevel          = "info"
+          loggingFormat         = "logfmt"
+          tempoEndpoint         = "http://tempo.${var.monitoringNamespace}.svc.cluster.local:3200"
+          lokiEndpointUrl       = "http://loki-gateway.${var.monitoringNamespace}.svc.cluster.local:80"
+          prometheusEndpointUrl = "http://prometheus-server.${var.monitoringNamespace}.svc.cluster.local:80"
         })
       ]
     },
@@ -1418,11 +1423,11 @@ locals {
           defaultRegion    = module.project_resource_group.location
           adminPassword    = local.decoded_vault_yaml.monitoring.grafana.adminPassword
           storageClassName = local.persistentStorage.grafana.storageClass.metadata.name
+          tempoUrl         = "http://tempo.${var.monitoringNamespace}.svc.cluster.local:3200"
           existingClaim    = local.persistentStorage.grafana.persistentVolumeClaim.metadata.name
           lokiUrl          = "http://loki-gateway.${var.monitoringNamespace}.svc.cluster.local:80"
           size             = local.persistentStorage.grafana.persistentVolume.spec.capacity.storage
           prometheusUrl    = "http://prometheus-server.${var.monitoringNamespace}.svc.cluster.local:80"
-          tempoUrl         = "http://tempo-distributed-query-frontend.${var.monitoringNamespace}.svc.cluster.local:3200"
           config_labels = {
             "app.kubernetes.io/name"     = "grafana"
             "app.kubernetes.io/instance" = "grafana"
@@ -1502,6 +1507,8 @@ locals {
           maxLearningPeriod    = "10m"
           continuousScan       = "enable"
           runtimeDetection     = "enable"
+          configurationScan    = "enable"
+          vulnerabilityScan    = "enable"
           networkPolicyService = "enable"
           storageClass         = var.managedDisks["kubescape-storage"].storage_class_name
         })
@@ -1587,27 +1594,46 @@ locals {
       set              = []
       values           = []
     },
-    # tempo = {
-    #   wait             = true
-    #   recreate_pods    = true
-    #   create_namespace = false
-    #   wait_for_jobs    = false
-    #   name             = "tempo"
-    #   chart            = "tempo"
-    #   version          = "3.2.1"
-    #   namespace        = var.monitoringNamespace
-    #   repository       = var.grafanaCommunityHelmChartUrl
-    #   set              = []
-    #   values = [
-    #     templatefile("${path.module}/helmGrafanaTempoValues/values.yaml.tpl", {
-    #       tempoSecretKeyRef          = var.tempoSecretKey
-    #       tempoSecretKeyRefName      = var.tempoSecretName
-    #       storageAccountName         = module.project_storage_account.name
-    #       tempoContainerName         = local.storage_account_container.tempo.name
-    #       STORAGE_ACCOUNT_ACCESS_KEY = module.project_storage_account.primary_access_key
-    #     })
-    #   ]
-    # }
+    tempo = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      name             = "tempo"
+      chart            = "tempo"
+      version          = "3.2.1"
+      namespace        = var.monitoringNamespace
+      repository       = var.grafanaCommunityHelmChartUrl
+      set              = []
+      values = [
+        templatefile("${path.module}/helmGrafanaTempoValues/values.yaml.tpl", {
+          tempoSecretKeyRef          = var.tempoSecretKey
+          tempoSecretKeyRefName      = var.tempoSecretName
+          storageAccountName         = module.project_storage_account.name
+          tempoContainerName         = local.storage_account_container.tempo.name
+          STORAGE_ACCOUNT_ACCESS_KEY = module.project_storage_account.primary_access_key
+          tempostorageClassName      = var.managedDisks["tempo-storage"].storage_class_name
+        })
+      ]
+    },
+    vulture = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      version          = "0.16.0"
+      name             = "tempo-vulture"
+      chart            = "tempo-vulture"
+      namespace        = var.monitoringNamespace
+      repository       = var.grafanaCommunityHelmChartUrl
+      set              = []
+      values = [
+        templatefile("${path.module}/helmGrafanaVultureValues/values.yaml.tpl", {
+          tempoEndPointPush  = "http://tempo.${var.monitoringNamespace}.svc.cluster.local:4317"
+          tempoEndPointQuery = "http://tempo.${var.monitoringNamespace}.svc.cluster.local:3200"
+        })
+      ]
+    }
   }
 
   # knative = {

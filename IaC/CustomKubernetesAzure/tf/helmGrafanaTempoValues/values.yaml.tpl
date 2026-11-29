@@ -2,7 +2,7 @@ metricsGenerator:
   enabled: false
   replicas: 1
 
-replicas: 2
+replicas: 1
 
 tempo:
   retention: 24h # Adjust trace retention window as needed
@@ -100,9 +100,5 @@ traces:
 
 persistence:
   enabled: true
-  # -- Enable StatefulSetAutoDeletePVC feature
-  enableStatefulSetAutoDeletePVC: false
-  # storageClassName: local-path
-  accessModes:
-    - ReadWriteOnce
+  storageClassName: ${tempostorageClassName}
   size: 10Gi

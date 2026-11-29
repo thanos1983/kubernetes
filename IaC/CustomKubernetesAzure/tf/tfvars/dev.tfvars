@@ -122,9 +122,9 @@ managedDisks = {
     name                    = "tempo-storage"
     create_option           = "Empty"
     storage_account_type    = "Standard_LRS"
+    persistent_volume_name  = "tempo-storage"
+    persistent_volume_claim = "storage-tempo-0"
     storage_class_name      = "azuredisk-tempo"
-    persistent_volume_name  = "kubescape-storage"
-    persistent_volume_claim = "kubescape-storage"
   }
   kubescape-storage = {
     disk_size_gb            = "5"
@@ -133,6 +133,6 @@ managedDisks = {
     storage_account_type    = "Standard_LRS"
     persistent_volume_name  = "kubescape-storage"
     persistent_volume_claim = "kubescape-storage"
-    storage_class_name      = "kubescape-storage-sc"
+    storage_class_name      = "azuredisk-kubescape"
   }
 }

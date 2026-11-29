@@ -710,7 +710,7 @@ module "project_k8s_istio_gw_routes" {
   for_each   = local.istioGateway
   tags       = ["IstioGWRoutes"]
   playbook   = var.playbook
-  replayable = true # var.replayable
+  replayable = var.replayable
   name       = module.project_main_nodes["master01"].public_ip_address
   extra_vars = {
     hosts                                        = each.value.hosts
