@@ -651,14 +651,29 @@ module "project_k8s_ansible_playbook_cert_manager_issuer" {
 }
 
 # Download Knative Manifests
-module "project_k8s_download_knative_manifests" {
-  source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
-  for_each             = local.knative
-  content              = each.value.content
-  file_permission      = var.file_permission
-  filename             = each.value.filename
-  directory_permission = var.directory_permission
-}
+# module "project_k8s_download_knative_manifests" {
+#   source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
+#   for_each             = local.knative
+#   content              = each.value.content
+#   file_permission      = var.file_permission
+#   filename             = each.value.filename
+#   directory_permission = var.directory_permission
+# }
+
+# Deploy ISTIO Knative
+# resource "terraform_data" "istio_knative" {
+#   triggers_replace = [
+#     module.project_k8s_cluster_helm_deployment.headlamp.id
+#   ]
+#
+#   provisioner "local-exec" {
+#     command = "kubectl apply -f ${path.module}/helmHeadlampValues/headlamp-service-account.yaml --kubeconfig ${local.kubeConfigDestination}"
+#   }
+#
+#   depends_on = [
+#     module.project_k8s_cluster_helm_deployment
+#   ]
+# }
 
 # needs some work to be aligned with the custom cluster
 # # Deploy Knative Operator Manifests
@@ -695,7 +710,7 @@ module "project_k8s_istio_gw_routes" {
   for_each   = local.istioGateway
   tags       = ["IstioGWRoutes"]
   playbook   = var.playbook
-  replayable = var.replayable
+  replayable = true # var.replayable
   name       = module.project_main_nodes["master01"].public_ip_address
   extra_vars = {
     hosts                                        = each.value.hosts

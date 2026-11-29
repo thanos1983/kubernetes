@@ -2,16 +2,24 @@ metricsGenerator:
   enabled: false
   replicas: 1
 
+replicas: 2
+
 tempo:
-  registry: docker.io
-  repository: grafana/tempo
-  pullPolicy: IfNotPresent
-  ## Optionally specify an array of imagePullSecrets.
-  ## Secrets must be manually created in the namespace.
-  ## ref: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
-  ##
-  # pullSecrets:
-  #   - myRegistryKeySecretName
+  retention: 24h # Adjust trace retention window as needed
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
 
 storage:
   trace:
@@ -90,11 +98,11 @@ traces:
     grpc:
       enabled: true
 
-#persistence:
-#  enabled: false
-#  # -- Enable StatefulSetAutoDeletePVC feature
-#  enableStatefulSetAutoDeletePVC: false
-#  # storageClassName: local-path
-#  accessModes:
-#    - ReadWriteOnce
-#  size: 10Gi
+persistence:
+  enabled: true
+  # -- Enable StatefulSetAutoDeletePVC feature
+  enableStatefulSetAutoDeletePVC: false
+  # storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  size: 10Gi

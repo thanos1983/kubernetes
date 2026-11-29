@@ -1,9 +1,9 @@
 locals {
   kubeConfigDestination = "${path.module}/kube/config"
   vault_dir_file        = "${path.module}/vault/vault.yml"
-  decoded_vault_yaml = yamldecode(module.project_ansible_vault.yaml)
-  knativeDomain      = "knative.${local.decoded_vault_yaml.cloudflare.zone}"
-  vault_file         = "${path.module}/roles/k8s/files/certificate-custom-key.yml"
+  decoded_vault_yaml    = yamldecode(module.project_ansible_vault.yaml)
+  knativeDomain         = "knative.${local.decoded_vault_yaml.cloudflare.zone}"
+  vault_file            = "${path.module}/roles/k8s/files/certificate-custom-key.yml"
 
   cloudflare_policies = [
     {
@@ -1201,6 +1201,69 @@ locals {
         }
       }
     },
+    tempoStorage = {
+      storageClass = {
+        metadata = {
+          name = var.managedDisks["tempo-storage"].storage_class_name
+        }
+        provisioner = var.storageClassProvisioner
+        parameters = {
+          skuName = var.managedDisks["tempo-storage"].storage_account_type
+        }
+        reclaimPolicy        = "Retain"
+        volumeBindingMode    = "Immediate"
+        allowVolumeExpansion = false
+      }
+      persistentVolume = {
+        metadata = {
+          name = var.managedDisks["tempo-storage"].persistent_volume_name
+        }
+        spec = {
+          capacity = {
+            storage = "${var.managedDisks["tempo-storage"].disk_size_gb}Gi"
+          }
+          accessModes = [
+            "ReadWriteOnce"
+          ]
+          persistentVolumeReclaimPolicy = "Retain"
+          storageClassName              = var.managedDisks["tempo-storage"].storage_class_name
+          csi = {
+            driver       = var.storageClassProvisioner
+            readOnly     = false
+            volumeHandle = module.project_azure_disks["tempo-storage"].id
+            volumeAttributes = {
+              cachingMode = "ReadOnly"
+              fsType      = "ext4"
+            }
+          }
+        }
+      }
+      persistentVolumeClaim = {
+        metadata = {
+          name      = var.managedDisks["tempo-storage"].persistent_volume_claim
+          namespace = var.monitoringNamespace
+          labels = {
+            "app.kubernetes.io/managed-by" = "Helm"
+          }
+          annotations = {
+            "meta.helm.sh/release-name"      = "tempo"
+            "meta.helm.sh/release-namespace" = var.monitoringNamespace
+          }
+        }
+        spec = {
+          storageClassName = var.managedDisks["tempo-storage"].storage_class_name
+          volumeName       = var.managedDisks["tempo-storage"].persistent_volume_name
+          accessModes = [
+            "ReadWriteOnce"
+          ]
+          resources = {
+            requests = {
+              storage = "${var.managedDisks["tempo-storage"].disk_size_gb}Gi"
+            }
+          }
+        }
+      }
+    },
     kubescapeStorage = {
       storageClass = {
         metadata = {
@@ -1396,17 +1459,25 @@ locals {
       chart            = "headlamp"
       namespace        = var.kubeNamespace
       repository       = "https://kubernetes-sigs.github.io/headlamp/"
-      set = [
-        {
-          name  = "replicaCount"
-          value = var.headlampReplicaCount
-        }
-      ]
+      set              = []
       values = [
         templatefile("${path.module}/helmHeadlampValues/values.yaml.tpl", {
           replicaCount = var.headlampReplicaCount
         })
       ]
+    },
+    knative = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = true
+      wait_for_jobs    = false
+      version          = "v1.24.0"
+      name             = "knative-operator"
+      chart            = "knative-operator"
+      namespace        = "knative-operator"
+      repository       = "https://knative.github.io/operator"
+      set              = []
+      values           = []
     },
     kubescape = {
       wait             = true
@@ -1515,39 +1586,39 @@ locals {
       set              = []
       values           = []
     },
-    tempo = {
-      wait             = true
-      recreate_pods    = true
-      create_namespace = false
-      wait_for_jobs    = false
-      name             = "tempo"
-      chart            = "tempo"
-      version          = "3.2.1"
-      namespace        = var.monitoringNamespace
-      repository       = var.grafanaCommunityHelmChartUrl
-      set              = []
-      values = [
-        templatefile("${path.module}/helmGrafanaTempoValues/values.yaml.tpl", {
-          tempoSecretKeyRef          = var.tempoSecretKey
-          tempoSecretKeyRefName      = var.tempoSecretName
-          storageAccountName         = module.project_storage_account.name
-          tempoContainerName         = local.storage_account_container.tempo.name
-          STORAGE_ACCOUNT_ACCESS_KEY = module.project_storage_account.primary_access_key
-        })
-      ]
-    }
+    # tempo = {
+    #   wait             = true
+    #   recreate_pods    = true
+    #   create_namespace = false
+    #   wait_for_jobs    = false
+    #   name             = "tempo"
+    #   chart            = "tempo"
+    #   version          = "3.2.1"
+    #   namespace        = var.monitoringNamespace
+    #   repository       = var.grafanaCommunityHelmChartUrl
+    #   set              = []
+    #   values = [
+    #     templatefile("${path.module}/helmGrafanaTempoValues/values.yaml.tpl", {
+    #       tempoSecretKeyRef          = var.tempoSecretKey
+    #       tempoSecretKeyRefName      = var.tempoSecretName
+    #       storageAccountName         = module.project_storage_account.name
+    #       tempoContainerName         = local.storage_account_container.tempo.name
+    #       STORAGE_ACCOUNT_ACCESS_KEY = module.project_storage_account.primary_access_key
+    #     })
+    #   ]
+    # }
   }
 
-  knative = {
-    operator = {
-      filename = "${path.module}/roles/knative/files/operator.yaml"
-      content  = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
-    }
-    net_istio = {
-      filename = "${path.module}/roles/knative/files/net-istio.yaml"
-      content  = data.http.net_istio.response_body
-    }
-  }
+  # knative = {
+  #   operator = {
+  #     filename = "${path.module}/roles/knative/files/operator.yaml"
+  #     content  = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
+  #   }
+  #   net_istio = {
+  #     filename = "${path.module}/roles/knative/files/net-istio.yaml"
+  #     content  = data.http.net_istio.response_body
+  #   }
+  # }
 
   self-hosted-ai = {
     ollama = {
@@ -1606,6 +1677,23 @@ locals {
       virtualServiceGateways                       = "${var.kubeNamespace}/istio-ingressgateway-headlamp"
       commonName                                   = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
       hosts                                        = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
+    },
+    alloy = {
+      virtualServiceHttpMatchUriPrefix             = "/"
+      virtualServiceHttpRouteDestinationPortNumber = 12345
+      component                                    = "alloy"
+      gatewayTlsMode                               = "SIMPLE"
+      gatewaySelector                              = "ingressgateway"
+      certificateNamespace                         = var.istioNamespace
+      certificateIssuerRefName                     = var.issuer_name_prod
+      namespace                                    = var.monitoringNamespace
+      gatewayName                                  = "istio-ingressgateway-alloy"
+      virtualServiceName                           = "istio-virtualservice-alloy"
+      secretName                                   = "alloy-${var.issuer_name_prod}"
+      commonName                                   = "alloy.${local.decoded_vault_yaml.cloudflare.zone}"
+      hosts                                        = "alloy.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceHttpRouteDestinationHost       = "alloy.${var.monitoringNamespace}.svc.cluster.local"
+      virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-alloy"
     },
     grafana = {
       virtualServiceHttpRouteDestinationPortNumber = 80
@@ -1750,13 +1838,13 @@ locals {
 data "azurerm_client_config" "current" {}
 data "azurerm_subscription" "subscription" {}
 
-data "http" "knative_operator" {
-  url = "https://github.com/knative/operator/releases/download/knative-v${var.knativeOperatorVersion}/operator.yaml"
-}
-
-data "http" "net_istio" {
-  url = "https://github.com/knative/net-istio/releases/download/knative-v${var.knativeNetIstioVersion}/net-istio.yaml"
-}
+# data "http" "knative_operator" {
+#   url = "https://github.com/knative/operator/releases/download/knative-v${var.knativeOperatorVersion}/operator.yaml"
+# }
+#
+# data "http" "net_istio" {
+#   url = "https://github.com/knative/net-istio/releases/download/knative-v${var.knativeNetIstioVersion}/net-istio.yaml"
+# }
 
 # data "kubectl_file_documents" "knative_operator" {
 #   content = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")

@@ -36,9 +36,9 @@ ollama:
   # -- List of models to pull at container startup
   models:
     pull:
-      - llama3
+      - llama3.2:3b
     run:
-      - llama3
+      - llama3.2:3b
 
 persistentVolume:
   enabled: true

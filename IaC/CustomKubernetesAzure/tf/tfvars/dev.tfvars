@@ -117,6 +117,15 @@ managedDisks = {
     persistent_volume_claim = "open-webui-pipelines"
     storage_class_name      = "azuredisk-openwebui-pipelines"
   }
+  tempo-storage = {
+    disk_size_gb            = "10"
+    name                    = "tempo-storage"
+    create_option           = "Empty"
+    storage_account_type    = "Standard_LRS"
+    storage_class_name      = "azuredisk-tempo"
+    persistent_volume_name  = "kubescape-storage"
+    persistent_volume_claim = "kubescape-storage"
+  }
   kubescape-storage = {
     disk_size_gb            = "5"
     name                    = "kubescape-storage"
