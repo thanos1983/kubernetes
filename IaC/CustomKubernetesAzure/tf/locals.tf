@@ -1380,26 +1380,27 @@ locals {
         })
       ]
     },
-    # argo-cd = {
-    #   create_namespace = true
-    #   wait             = true
-    #   wait_for_jobs    = false
-    #   version          = "10.18.2"
-    #   name             = "argo-cd"
-    #   chart            = "argo-cd"
-    #   namespace        = var0.argoCdNamespace
-    #   repository       = "https://argoproj.github.io/argo-helm"
-    #   set = [
-    #     {
-    #       # Run server without TLS
-    #       name  = "configs.params.server\\.insecure"
-    #       value = true
-    #     }
-    #   ]
-    #   values = [
-    #     file("${path.module}/argoCD/values.yaml")
-    #   ]
-    # },
+    argo-cd = {
+      create_namespace = true
+      wait             = true
+      recreate_pods    = true
+      wait_for_jobs    = false
+      version          = "10.20.0"
+      name             = "argo-cd"
+      chart            = "argo-cd"
+      namespace        = var.argoCdNamespace
+      repository       = "https://argoproj.github.io/argo-helm"
+      set = [
+        {
+          # Run server without TLS
+          name  = "configs.params.server\\.insecure"
+          value = true
+        }
+      ]
+      values = [
+        file("${path.module}/argoCDValues/values.yaml")
+      ]
+    },
     grafana = {
       wait             = true
       recreate_pods    = true
@@ -1661,6 +1662,23 @@ locals {
   }
 
   istioGateway = {
+    argocd = {
+      virtualServiceHttpRouteDestinationPortNumber = 80
+      virtualServiceHttpMatchUriPrefix             = "/"
+      gatewayTlsMode                               = "SIMPLE"
+      component                                    = "argocd"
+      gatewaySelector                              = "ingressgateway"
+      certificateNamespace                         = var.istioNamespace
+      namespace                                    = var.argoCdNamespace
+      certificateIssuerRefName                     = var.issuer_name_prod
+      gatewayName                                  = "istio-ingressgateway-argocd"
+      virtualServiceName                           = "istio-virtualservice-argocd"
+      secretName                                   = "argocd-${var.issuer_name_prod}"
+      virtualServiceGateways                       = "${var.argoCdNamespace}/istio-ingressgateway-argocd"
+      commonName                                   = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
+      hosts                                        = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceHttpRouteDestinationHost       = "argo-cd-argocd-server.${var.argoCdNamespace}.svc.cluster.local"
+    },
     headlamp = {
       virtualServiceHttpRouteDestinationPortNumber = 80
       virtualServiceHttpMatchUriPrefix             = "/"
