@@ -1455,23 +1455,6 @@ locals {
         })
       ]
     },
-    headlamp = {
-      wait             = true
-      recreate_pods    = true
-      create_namespace = false
-      wait_for_jobs    = false
-      version          = "0.46.0"
-      name             = "headlamp"
-      chart            = "headlamp"
-      namespace        = var.kubeNamespace
-      repository       = "https://kubernetes-sigs.github.io/headlamp/"
-      set              = []
-      values = [
-        templatefile("${path.module}/helmHeadlampValues/values.yaml.tpl", {
-          replicaCount = var.headlampReplicaCount
-        })
-      ]
-    },
     knative = {
       wait             = true
       recreate_pods    = true
@@ -1648,6 +1631,23 @@ locals {
   # }
 
   self-hosted-ai = {
+    headlamp = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      version          = "0.46.0"
+      name             = "headlamp"
+      chart            = "headlamp"
+      namespace        = var.kubeNamespace
+      repository       = "https://kubernetes-sigs.github.io/headlamp/"
+      set              = []
+      values = [
+        templatefile("${path.module}/helmHeadlampValues/values.yaml.tpl", {
+          replicaCount = var.headlampReplicaCount
+        })
+      ]
+    },
     ollama = {
       wait             = true
       recreate_pods    = true

@@ -572,10 +572,30 @@ module "project_k8s_cluster_helm_deployment" {
   ]
 }
 
+# Applying helm headlamp deployment
+module "project_k8s_cluster_helm_headlamp_deployment" {
+  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
+  force_update      = var.force_update
+  dependency_update = var.dependency_update
+  set               = local.self-hosted-ai.headlamp.set
+  wait              = local.self-hosted-ai.headlamp.wait
+  name              = local.self-hosted-ai.headlamp.name
+  chart             = local.self-hosted-ai.headlamp.chart
+  values            = local.self-hosted-ai.headlamp.values
+  helm_version      = local.self-hosted-ai.headlamp.version
+  namespace         = local.self-hosted-ai.headlamp.namespace
+  repository        = local.self-hosted-ai.headlamp.repository
+  wait_for_jobs     = local.self-hosted-ai.headlamp.wait_for_jobs
+  create_namespace  = local.self-hosted-ai.headlamp.create_namespace
+  depends_on = [
+    module.project_k8s_cluster_helm_deployment
+  ]
+}
+
 # Create the headlamp admin user
 resource "terraform_data" "bootstrap_headlamp_admin" {
   triggers_replace = [
-    module.project_k8s_cluster_helm_deployment.headlamp.id
+    module.project_k8s_cluster_helm_headlamp_deployment.id
   ]
 
   provisioner "local-exec" {
@@ -583,7 +603,7 @@ resource "terraform_data" "bootstrap_headlamp_admin" {
   }
 
   depends_on = [
-    module.project_k8s_cluster_helm_deployment
+    module.project_k8s_cluster_helm_headlamp_deployment
   ]
 }
 
