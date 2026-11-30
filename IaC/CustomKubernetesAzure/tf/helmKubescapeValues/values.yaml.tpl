@@ -1,3 +1,5 @@
+clusterName: ${clusterName}
+
 alertCRD:
   installDefault: ${installDefault}
 

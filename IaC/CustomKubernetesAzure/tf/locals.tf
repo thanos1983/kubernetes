@@ -1493,6 +1493,7 @@ locals {
           configurationScan    = "enable"
           vulnerabilityScan    = "enable"
           networkPolicyService = "enable"
+          clusterName          = "custom-azure-k8s"
           storageClass         = var.managedDisks["kubescape-storage"].storage_class_name
         })
       ]

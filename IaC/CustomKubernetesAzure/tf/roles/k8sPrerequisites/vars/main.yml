@@ -21,7 +21,7 @@ namespaces:
     name: "{{ dashboardNamespace }}"
   kubescape:
     labels:
-      istio-injection: enabled
+      istio-injection: false
     name: "{{ kubescapeNamespace }}"
 
 secrets:
