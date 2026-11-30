@@ -14,6 +14,23 @@ alloy:
         role = "pod"
       }
 
+      discovery.relabel "crio_nodes" {
+        targets = discovery.kubernetes.nodes.targets
+
+        // Replace the kubelet port (10250) with the CRI-O metrics port (9090)
+        rule {
+          source_labels = ["__address__"]
+          regex         = "([^:]+)(?::\\d+)?"
+          replacement   = "$1:9090"
+          target_label  = "__address__"
+        }
+      }
+
+      prometheus.scrape "crio" {
+        targets    = discovery.relabel.crio_nodes.output
+        forward_to = [prometheus.remote_write.default.receiver]
+      }
+
       // Filter for Istio control plane (istiod) and data plane (istio-proxy)
       discovery.relabel "istio_metrics" {
         targets = discovery.kubernetes.pods.targets
@@ -72,6 +89,16 @@ alloy:
 
       prometheus.scrape "alloy" {
         targets    = prometheus.exporter.self.alloy_metrics.targets
+        forward_to = [prometheus.remote_write.metrics_service.receiver]
+      }
+
+      // Example: Embedded cAdvisor scraping CRI-O containers on a Linux host
+      prometheus.exporter.cadvisor "crio_containers" {
+        store_container_labels = true
+      }
+
+      prometheus.scrape "cadvisor" {
+        targets    = prometheus.exporter.cadvisor.crio_containers.targets
         forward_to = [prometheus.remote_write.metrics_service.receiver]
       }
 
