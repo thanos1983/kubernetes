@@ -366,7 +366,6 @@ module "project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver" {
     istioNamespace               = var.istioNamespace
     secretNameTempo              = var.tempoSecretName
     openWebuiNamespace           = var.openWebuiNamespace
-    kubescapeNamespace           = var.kubescapeNamespace
     monitoringNamespace          = var.monitoringNamespace
     certManagerNamespace         = var.certManagerNamespace
     secretNameAzureDiskCsiDriver = var.cloudConfigSecretName

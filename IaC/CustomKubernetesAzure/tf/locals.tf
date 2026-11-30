@@ -1471,7 +1471,7 @@ locals {
     kubescape = {
       wait             = true
       recreate_pods    = true
-      create_namespace = false
+      create_namespace = true
       wait_for_jobs    = false
       version          = "1.42.0"
       name             = "kubescape-operator"
