@@ -14,6 +14,44 @@ alloy:
         role = "pod"
       }
 
+      // Discover all nodes in the cluster
+      discovery.kubernetes "nodes" {
+        role = "node"
+      }
+
+      // Relabel nodes to scrape kubelet's built-in cAdvisor endpoint
+      discovery.relabel "kubelet_cadvisor" {
+        targets = discovery.kubernetes.nodes.targets
+
+        // Point the scrape path to kubelet's built-in cAdvisor endpoint
+        rule {
+          target_label = "__metrics_path__"
+          replacement  = "/metrics/cadvisor"
+        }
+
+        // Keep the node name as a clean label
+        rule {
+          source_labels = ["__meta_kubernetes_node_name"]
+          target_label  = "node"
+        }
+      }
+
+      // Scrape kubelet cAdvisor metrics
+      prometheus.scrape "cadvisor" {
+        targets           = discovery.relabel.kubelet_cadvisor.output
+        job_name          = "integrations/kubernetes/cadvisor"
+        scheme            = "https"
+        scrape_interval   = "30s"
+        bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+
+        tls_config {
+          insecure_skip_verify = true
+        }
+
+        forward_to = [prometheus.remote_write.metrics_service.receiver]
+      }
+
+      // Relabel nodes to scrape CRI-O metrics on port 9090
       discovery.relabel "crio_nodes" {
         targets = discovery.kubernetes.nodes.targets
 
@@ -24,11 +62,19 @@ alloy:
           replacement   = "$1:9090"
           target_label  = "__address__"
         }
+
+        // Keep the node name so it matches cadvisor and unix metrics
+        rule {
+          source_labels = ["__meta_kubernetes_node_name"]
+          target_label  = "node"
+        }
       }
 
+      // Scrape CRI-O runtime metrics
       prometheus.scrape "crio" {
         targets    = discovery.relabel.crio_nodes.output
-        forward_to = [prometheus.remote_write.default.receiver]
+        job_name   = "integrations/crio"
+        forward_to = [prometheus.remote_write.metrics_service.receiver]
       }
 
       // Filter for Istio control plane (istiod) and data plane (istio-proxy)
@@ -85,21 +131,17 @@ alloy:
       prometheus.scrape "scraper" {
         targets    = prometheus.exporter.unix.linux_os.targets
         forward_to = [prometheus.remote_write.metrics_service.receiver]
+        clustering {
+          enabled = false
+        }
       }
 
       prometheus.scrape "alloy" {
         targets    = prometheus.exporter.self.alloy_metrics.targets
         forward_to = [prometheus.remote_write.metrics_service.receiver]
-      }
-
-      // Example: Embedded cAdvisor scraping CRI-O containers on a Linux host
-      prometheus.exporter.cadvisor "crio_containers" {
-        store_container_labels = true
-      }
-
-      prometheus.scrape "cadvisor" {
-        targets    = prometheus.exporter.cadvisor.crio_containers.targets
-        forward_to = [prometheus.remote_write.metrics_service.receiver]
+        clustering {
+          enabled = false
+        }
       }
 
       prometheus.remote_write "metrics_service" {

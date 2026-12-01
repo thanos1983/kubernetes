@@ -28,5 +28,5 @@ pluginsManager:
 config:
   watchPlugins: true
   extraArgs:
-    - "-force-theme=dark"
+    - "-default-dark-theme=dark"
   pluginsDir: /build/plugins

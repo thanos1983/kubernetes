@@ -228,6 +228,30 @@ variable "knativeNetIstioVersion" {
   default     = "1.24.0"
 }
 
+variable "knativeServingName" {
+  description = "The name where the Knative Serving will be used after deployment."
+  type        = string
+  default     = "knative-serving"
+}
+
+variable "knativeServingNamespace" {
+  description = "The namespace where the Knative Serving will be deployed."
+  type        = string
+  default     = "knative-serving"
+}
+
+variable "knativeEventingName" {
+  description = "The name where the Knative Eventing will be used as deployment."
+  type        = string
+  default     = "knative-eventing"
+}
+
+variable "knativeEventingNamespace" {
+  description = "The namespace where the Knative Eventing will be deployed."
+  type        = string
+  default     = "knative-eventing"
+}
+
 variable "podNetworkCidr" {
   description = "Specify range of IP addresses for the pod network."
   type        = string

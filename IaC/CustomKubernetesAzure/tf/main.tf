@@ -83,11 +83,9 @@ module "project_virtual_network" {
 # Create Virtual Networks Subnets
 module "project_virtual_network_subnet" {
   source = "git@github.com:thanos1983/terraform//Azure/modules/VirtualNetworkSubNet"
-  service_endpoint_blocks = [
-    {
-      service = "Microsoft.Storage"
-    }
-  ]
+  service_endpoint_blocks = [{
+    service = "Microsoft.Storage"
+  }]
   resource_group_name  = module.project_resource_group.name
   virtual_network_name = module.project_virtual_network.name
   name                 = local.network.virtual_network.subnet.k8s.name
@@ -103,6 +101,13 @@ module "project_storage_account" {
   location            = module.project_resource_group.location
 }
 
+# Assign Network Security Group to the Subnet
+module "project_network_security_group_association" {
+  source                    = "git@github.com:thanos1983/terraform//Azure/modules/SubnetNetworkSecurityGroupAssociation"
+  network_security_group_id = module.project_network_security_group.id
+  subnet_id                 = module.project_virtual_network_subnet.id
+}
+
 # Create Storage Account Network Rules
 module "project_storage_account_network_rules" {
   source                     = "git@github.com:thanos1983/terraform//Azure/modules/StorageAccountNetworkRules"
@@ -110,6 +115,9 @@ module "project_storage_account_network_rules" {
   default_action             = var.default_action
   storage_account_id         = module.project_storage_account.id
   virtual_network_subnet_ids = [module.project_virtual_network_subnet.id]
+  depends_on = [
+    module.project_network_security_group_association
+  ]
 }
 
 # Create Storage Account Container for Blob Storage for (Loki)
@@ -118,13 +126,6 @@ module "project_storage_account_container" {
   for_each           = local.storage_account_container
   name               = each.value.name
   storage_account_id = module.project_storage_account.id
-}
-
-# Assign Network Security Group to the Subnet
-module "project_network_security_group_association" {
-  source                    = "git@github.com:thanos1983/terraform//Azure/modules/SubnetNetworkSecurityGroupAssociation"
-  network_security_group_id = module.project_network_security_group.id
-  subnet_id                 = module.project_virtual_network_subnet.id
 }
 
 # Create Availability VM Set for Master node(s)
@@ -670,38 +671,22 @@ module "project_k8s_ansible_playbook_cert_manager_issuer" {
 }
 
 # Download Knative Manifests
-# module "project_k8s_download_knative_manifests" {
-#   source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
-#   for_each             = local.knative
-#   content              = each.value.content
-#   file_permission      = var.file_permission
-#   filename             = each.value.filename
-#   directory_permission = var.directory_permission
-# }
+module "project_k8s_download_knative_manifests" {
+  source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
+  for_each             = local.knative
+  content              = each.value.content
+  file_permission      = var.file_permission
+  filename             = each.value.filename
+  directory_permission = var.directory_permission
+}
 
-# Deploy ISTIO Knative
-# resource "terraform_data" "istio_knative" {
-#   triggers_replace = [
-#     module.project_k8s_cluster_helm_deployment.headlamp.id
-#   ]
-#
-#   provisioner "local-exec" {
-#     command = "kubectl apply -f ${path.module}/helmHeadlampValues/headlamp-service-account.yaml --kubeconfig ${local.kubeConfigDestination}"
-#   }
-#
-#   depends_on = [
-#     module.project_k8s_cluster_helm_deployment
-#   ]
-# }
-
-# needs some work to be aligned with the custom cluster
-# # Deploy Knative Operator Manifests
-# module "project_k8s_ansible_knative_operator_manifests" {
+# Deploy Knative Operator Manifests
+# module "project_k8s_deploy_knative_operator_manifests" {
 #   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+#   tags       = ["knative"]
 #   playbook   = var.playbook
 #   replayable = var.replayable
-#   tags       = ["knative"]
-#   name       = var.ansible_hostname
+#   name       = module.project_main_nodes["master01"].public_ip_address
 #   extra_vars = {
 #     domain                   = local.knativeDomain
 #     kubeConfigPath           = var.kubeConfigFilename
@@ -712,10 +697,6 @@ module "project_k8s_ansible_playbook_cert_manager_issuer" {
 #     knativeEventingNamespace = var.knativeEventingNamespace
 #     knativeOperatorSrc       = local.knative.operator.filename
 #     knativeNetIstioSrc       = local.knative.net_istio.filename
-#     host                     = module.aks_project_aks_cluster.kube_admin_config[0].host
-#     client_key               = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
-#     client_cert              = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
-#     ca_cert                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
 #   }
 #   depends_on = [
 #     module.project_k8s_download_knative_manifests,
@@ -724,33 +705,33 @@ module "project_k8s_ansible_playbook_cert_manager_issuer" {
 # }
 
 # Create GW Routes
-module "project_k8s_istio_gw_routes" {
-  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  for_each   = local.istioGateway
-  tags       = ["IstioGWRoutes"]
-  playbook   = var.playbook
-  replayable = var.replayable
-  name       = module.project_main_nodes["master01"].public_ip_address
-  extra_vars = {
-    hosts                                        = each.value.hosts
-    component                                    = each.value.component
-    namespace                                    = each.value.namespace
-    secretName                                   = each.value.secretName
-    commonName                                   = each.value.commonName
-    kubernetesVersion                            = var.kubernetes_version
-    gatewayName                                  = each.value.gatewayName
-    gatewayTlsMode                               = each.value.gatewayTlsMode
-    gatewaySelector                              = each.value.gatewaySelector
-    kubeConfigDestination                        = local.kubeConfigDestination
-    virtualServiceName                           = each.value.virtualServiceName
-    certificateNamespace                         = each.value.certificateNamespace
-    virtualServiceGateways                       = each.value.virtualServiceGateways
-    certificateIssuerRefName                     = each.value.certificateIssuerRefName
-    virtualServiceHttpMatchUriPrefix             = each.value.virtualServiceHttpMatchUriPrefix
-    virtualServiceHttpRouteDestinationHost       = each.value.virtualServiceHttpRouteDestinationHost
-    virtualServiceHttpRouteDestinationPortNumber = each.value.virtualServiceHttpRouteDestinationPortNumber
-  }
-  depends_on = [
-    module.project_k8s_cluster_helm_open_webui_deployment
-  ]
-}
+# module "project_k8s_istio_gw_routes" {
+#   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+#   for_each   = local.istioGateway
+#   tags       = ["IstioGWRoutes"]
+#   playbook   = var.playbook
+#   replayable = var.replayable
+#   name       = module.project_main_nodes["master01"].public_ip_address
+#   extra_vars = {
+#     hosts                                        = each.value.hosts
+#     component                                    = each.value.component
+#     namespace                                    = each.value.namespace
+#     secretName                                   = each.value.secretName
+#     commonName                                   = each.value.commonName
+#     kubernetesVersion                            = var.kubernetes_version
+#     gatewayName                                  = each.value.gatewayName
+#     gatewayTlsMode                               = each.value.gatewayTlsMode
+#     gatewaySelector                              = each.value.gatewaySelector
+#     kubeConfigDestination                        = local.kubeConfigDestination
+#     virtualServiceName                           = each.value.virtualServiceName
+#     certificateNamespace                         = each.value.certificateNamespace
+#     virtualServiceGateways                       = each.value.virtualServiceGateways
+#     certificateIssuerRefName                     = each.value.certificateIssuerRefName
+#     virtualServiceHttpMatchUriPrefix             = each.value.virtualServiceHttpMatchUriPrefix
+#     virtualServiceHttpRouteDestinationHost       = each.value.virtualServiceHttpRouteDestinationHost
+#     virtualServiceHttpRouteDestinationPortNumber = each.value.virtualServiceHttpRouteDestinationPortNumber
+#   }
+#   depends_on = [
+#     module.project_k8s_cluster_helm_open_webui_deployment
+#   ]
+# }

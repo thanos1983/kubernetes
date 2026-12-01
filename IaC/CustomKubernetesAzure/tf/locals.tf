@@ -1620,16 +1620,16 @@ locals {
     }
   }
 
-  # knative = {
-  #   operator = {
-  #     filename = "${path.module}/roles/knative/files/operator.yaml"
-  #     content  = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
-  #   }
-  #   net_istio = {
-  #     filename = "${path.module}/roles/knative/files/net-istio.yaml"
-  #     content  = data.http.net_istio.response_body
-  #   }
-  # }
+  knative = {
+    operator = {
+      filename = "${path.module}/roles/knative/files/operator.yaml"
+      content  = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
+    }
+    net_istio = {
+      filename = "${path.module}/roles/knative/files/net-istio.yaml"
+      content  = data.http.net_istio.response_body
+    }
+  }
 
   self-hosted-ai = {
     headlamp = {
@@ -1883,13 +1883,13 @@ locals {
 data "azurerm_client_config" "current" {}
 data "azurerm_subscription" "subscription" {}
 
-# data "http" "knative_operator" {
-#   url = "https://github.com/knative/operator/releases/download/knative-v${var.knativeOperatorVersion}/operator.yaml"
-# }
-#
-# data "http" "net_istio" {
-#   url = "https://github.com/knative/net-istio/releases/download/knative-v${var.knativeNetIstioVersion}/net-istio.yaml"
-# }
+data "http" "knative_operator" {
+  url = "https://github.com/knative/operator/releases/download/knative-v${var.knativeOperatorVersion}/operator.yaml"
+}
+
+data "http" "net_istio" {
+  url = "https://github.com/knative/net-istio/releases/download/knative-v${var.knativeNetIstioVersion}/net-istio.yaml"
+}
 
 # data "kubectl_file_documents" "knative_operator" {
 #   content = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")

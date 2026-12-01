@@ -13,3 +13,7 @@
         labels: "{{ item.value.labels | default({}) }}"
     kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
   loop: "{{ lookup('ansible.builtin.dict', namespaces) }}"
+  register: ns_result
+  until: ns_result is succeeded
+  retries: 10
+  delay: 15
