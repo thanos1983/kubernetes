@@ -681,28 +681,27 @@ module "project_k8s_download_knative_manifests" {
 }
 
 # Deploy Knative Operator Manifests
-# module "project_k8s_deploy_knative_operator_manifests" {
-#   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-#   tags       = ["knative"]
-#   playbook   = var.playbook
-#   replayable = var.replayable
-#   name       = module.project_main_nodes["master01"].public_ip_address
-#   extra_vars = {
-#     domain                   = local.knativeDomain
-#     kubeConfigPath           = var.kubeConfigFilename
-#     ansible_connection       = var.ansible_connection
-#     knativeServingName       = var.knativeServingName
-#     knativeEventingName      = var.knativeEventingName
-#     knativeServingNamespace  = var.knativeServingNamespace
-#     knativeEventingNamespace = var.knativeEventingNamespace
-#     knativeOperatorSrc       = local.knative.operator.filename
-#     knativeNetIstioSrc       = local.knative.net_istio.filename
-#   }
-#   depends_on = [
-#     module.project_k8s_download_knative_manifests,
-#     module.project_k8s_cluster_helm_deployment
-#   ]
-# }
+module "project_k8s_deploy_knative_operator_manifests" {
+  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+  tags       = ["knative"]
+  playbook   = var.playbook
+  replayable = var.replayable
+  name       = module.project_main_nodes["master01"].public_ip_address
+  extra_vars = {
+    domain                   = local.knativeDomain
+    knativeServingName       = var.knativeServingName
+    knativeEventingName      = var.knativeEventingName
+    kubeConfigDestination    = local.kubeConfigDestination
+    knativeServingNamespace  = var.knativeServingNamespace
+    knativeEventingNamespace = var.knativeEventingNamespace
+    knativeOperatorSrc       = local.knative.operator.filename
+    knativeNetIstioSrc       = local.knative.net_istio.filename
+  }
+  depends_on = [
+    module.project_k8s_download_knative_manifests,
+    module.project_k8s_cluster_helm_deployment
+  ]
+}
 
 # Create GW Routes
 # module "project_k8s_istio_gw_routes" {

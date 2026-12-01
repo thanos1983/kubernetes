@@ -1,6 +1,8 @@
 ---
 # tasks file for IaCaKs/tf/roles/knative knativeServingK8s
 - name: Create Knative Serving namespace
+  connection: local
+  delegate_to: localhost
   kubernetes.core.k8s:
     state: present
     api_version: v1
@@ -9,13 +11,12 @@
       metadata:
         labels:
           istio-injection: enabled
-    host: "{{ host }}"
     name: "{{ knativeServingNamespace }}"
-    ca_cert: "{{ cert.ca_cert.dest }}"
-    client_key: "{{ cert.client_key.dest }}"
-    client_cert: "{{ cert.client_cert.dest }}"
+    kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
 
 - name: Apply Knative Serving Manifest to the Cluster
+  connection: local
+  delegate_to: localhost
   kubernetes.core.k8s:
     state: present
     api_version: operator.knative.dev/v1beta1
@@ -34,7 +35,4 @@
           config:
             domain:
               "{{ domain }}": ""
-    host: "{{ host }}"
-    ca_cert: "{{ cert.ca_cert.dest }}"
-    client_key: "{{ cert.client_key.dest }}"
-    client_cert: "{{ cert.client_cert.dest }}"
+    kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
