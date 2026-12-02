@@ -1455,19 +1455,6 @@ locals {
         })
       ]
     },
-    knative = {
-      wait             = true
-      recreate_pods    = true
-      create_namespace = true
-      wait_for_jobs    = false
-      version          = "v1.24.0"
-      name             = "knative-operator"
-      chart            = "knative-operator"
-      namespace        = "knative-operator"
-      repository       = "https://knative.github.io/operator"
-      set              = []
-      values           = []
-    },
     kubescape = {
       wait             = true
       recreate_pods    = true
@@ -1890,11 +1877,3 @@ data "http" "knative_operator" {
 data "http" "net_istio" {
   url = "https://github.com/knative/net-istio/releases/download/knative-v${var.knativeNetIstioVersion}/net-istio.yaml"
 }
-
-# data "kubectl_file_documents" "knative_operator" {
-#   content = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
-# }
-#
-# data "kubectl_file_documents" "net_istio" {
-#   content = data.http.net_istio.response_body
-# }
