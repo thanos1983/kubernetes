@@ -6,8 +6,8 @@ kube:
 
 kubeadm:
   dir: "/tmp"
-  crioUnixSocket: "unix:///var/run/crio/crio.sock"
   certCustomKeyFile: "certificate-custom-key.yml"
+  crioUnixSocket: "unix:///var/run/crio/crio.sock"
 
 kubeadmFiles:
   kubeadmScript:
@@ -18,3 +18,8 @@ kubeadmFiles:
     mode: '0644'
     src: 'kubelet-config.yaml.j2'
     dest: '{{ kubeadm.dir }}/kubelet-config.yaml'
+
+crio:
+  metrics:
+    metricsYamlFile: "{{ role_path }}/files/cluster.yaml"
+    url: "https://raw.githubusercontent.com/cri-o/cri-o/refs/heads/main/contrib/metrics-exporter/cluster.yaml"
