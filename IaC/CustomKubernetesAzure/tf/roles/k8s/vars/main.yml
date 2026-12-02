@@ -1,2 +1,20 @@
 ---
 # vars file for IaC/k8s/tf/roles/k8s
+kube:
+  config:
+    timeout: 1500 # 25 minutes
+
+kubeadm:
+  dir: "/tmp"
+  crioUnixSocket: "unix:///var/run/crio/crio.sock"
+  certCustomKeyFile: "certificate-custom-key.yml"
+
+kubeadmFiles:
+  kubeadmScript:
+    mode: '0644'
+    src: 'kubeadm.sh.j2'
+    dest: '{{ kubeadm.dir }}/kubeadm.sh'
+  kubeadmConfFile:
+    mode: '0644'
+    src: 'kubelet-config.yaml.j2'
+    dest: '{{ kubeadm.dir }}/kubelet-config.yaml'
