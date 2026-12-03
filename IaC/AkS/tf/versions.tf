@@ -2,31 +2,31 @@ terraform {
   required_providers {
     ansible = {
       source  = "ansible/ansible"
-      version = "1.4.0"
+      version = "1.5.2"
     }
     azuread = {
       source  = "hashicorp/azuread"
-      version = "3.7.0"
+      version = "3.10.0"
     }
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "4.54.0"
+      version = "5.16.0"
     }
     helm = {
       source  = "hashicorp/helm"
-      version = "3.1.1"
+      version = "3.3.0"
     }
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "5.13.0"
+      version = "5.29.0"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "2.38.0"
+      version = "3.6.0"
     }
     kubectl = {
       source  = "alekc/kubectl"
-      version = "2.1.3"
+      version = "3.0.3"
     }
   }
   backend "azurerm" {}

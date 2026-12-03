@@ -2,7 +2,7 @@ terraform {
   required_providers {
     ansible = {
       source  = "ansible/ansible"
-      version = "1.5.1"
+      version = "1.5.2"
     }
     azuread = {
       source  = "hashicorp/azuread"
@@ -10,7 +10,7 @@ terraform {
     }
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "5.14.0"
+      version = "5.16.0"
     }
     helm = {
       source  = "hashicorp/helm"
