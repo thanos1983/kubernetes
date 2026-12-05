@@ -93,6 +93,26 @@ roles
 The user when running the code locally needs also to sign in again through Azure-Cli ``$ sudo az aks install-cli``. More
 information can be found at [Azure Kubelogin](https://azure.github.io/kubelogin/install.html).
 
+In case the user recreates the cluster and there is an error e.g.:
+
+````bash
+$ kubectl get ns --kubeconfig IaC/AkS/tf/kube/config
+Error from server (Forbidden): namespaces is forbidden: User "xxxx-xxxx-xxxx-xxxx-xxxx" cannot list resource "namespaces" in API group "" at the cluster scope
+````
+
+Then simply clear the cache:
+
+````bash
+$ kubelogin remove-cache-dir
+````
+
+Then login again:
+
+````bash
+$ kubectl get ns --kubeconfig IaC/AkS/tf/kube/config
+To sign in, use a web browser to open the page https://login.microsoft.com/device and enter the code <azure-code> to authenticate.
+````
+
 #### terraform init
 
 Because we want to use different containers in Storage Account per stage (environment) we need to use different init

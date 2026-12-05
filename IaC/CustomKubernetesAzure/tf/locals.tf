@@ -1578,12 +1578,10 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmGrafanaTempoValues/values.yaml.tpl", {
-          tempoSecretKeyRef          = var.tempoSecretKey
-          tempoSecretKeyRefName      = var.tempoSecretName
-          storageAccountName         = module.project_storage_account.name
-          tempoContainerName         = local.storage_account_container.tempo.name
-          STORAGE_ACCOUNT_ACCESS_KEY = module.project_storage_account.primary_access_key
-          tempostorageClassName      = var.managedDisks["tempo-storage"].storage_class_name
+          tempoSecretKeyRef     = var.tempoSecretKey
+          tempoSecretKeyRefName = var.tempoSecretName
+          storageAccountName    = module.project_storage_account.name
+          tempoContainerName    = local.storage_account_container.tempo.name
         })
       ]
     },

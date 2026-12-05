@@ -184,10 +184,6 @@ module "aks_project_storage_account_container" {
   storage_account_id = module.aks_project_storage_account.id
 }
 
-output "container" {
-  value = module.aks_project_storage_account_container
-}
-
 # Create all needed NameSpace(s)
 module "aks_project_create_namespaces" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
@@ -262,26 +258,6 @@ module "aks_project_cloudflare_k8s_tempo_traces_stg_secret" {
   ]
 }
 
-# Deploying Azure Disk CSI driver
-module "project_k8s_cluster_helm_azure_disk_csi_deployment" {
-  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
-  force_update      = var.force_update
-  dependency_update = var.dependency_update
-  set               = local.azure_csi_driver.set
-  wait              = local.azure_csi_driver.wait
-  name              = local.azure_csi_driver.name
-  chart             = local.azure_csi_driver.chart
-  values            = local.azure_csi_driver.values
-  helm_version      = local.azure_csi_driver.version
-  namespace         = local.azure_csi_driver.namespace
-  repository        = local.azure_csi_driver.repository
-  wait_for_jobs     = local.azure_csi_driver.wait_for_jobs
-  create_namespace  = local.azure_csi_driver.create_namespace
-  depends_on = [
-    module.aks_project_create_namespaces
-  ]
-}
-
 # Applying all helm module(s) deployment(s)
 module "aks_project_aks_cluster_helm_deployment_dependencies" {
   source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
@@ -304,96 +280,96 @@ module "aks_project_aks_cluster_helm_deployment_dependencies" {
   ]
 }
 
-# Create Cloudflare Secret in ISTIO GW namespace
-module "aks_project_cloudflare_k8s_dns_secret_token" {
-  source = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
-  metadata_block = {
-    namespace = var.istio_namespace
-    name      = var.cloudflare_secretKeyRef_name
-  }
-  data = {
-    (var.cloudflare_secretKeyRef_key) = module.aks_project_cloudflare_api_token.value
-  }
-  depends_on = [
-    module.aks_project_aks_cluster_helm_deployment_dependencies
-  ]
-}
-
-# Create Cert Manager Manifests
-module "aks_project_k8s_cert_manager_issuer_manifest" {
-  source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
-  for_each  = local.cert_manager_issuer_manifest
-  yaml_body = each.value.yaml_body
-  depends_on = [
-    module.aks_project_aks_cluster_helm_deployment_dependencies
-  ]
-}
-
-# Applying deployments after the dependencies have being applied
-module "aks_project_aks_cluster_helm_deployment" {
-  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
-  for_each          = local.helm_deployment
-  set               = each.value.set
-  name              = each.value.name
-  chart             = each.value.chart
-  force_update      = var.force_update
-  values            = each.value.values
-  helm_version      = each.value.version
-  create_namespace  = var.create_namespace
-  namespace         = each.value.namespace
-  dependency_update = var.dependency_update
-  repository        = each.value.repository
-  wait_for_jobs     = each.value.wait_for_jobs
-  depends_on = [
-    module.aks_project_cloudflare_k8s_dns_secret,
-    module.aks_project_k8s_cert_manager_issuer_manifest
-  ]
-}
-
-# Download Knative Manifests
-module "aks_project_download_knative_manifests" {
-  source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
-  for_each             = local.knative
-  content              = each.value.content
-  file_permission      = var.file_permission
-  filename             = each.value.filename
-  directory_permission = var.directory_permission
-}
-
-# Deploy Knative Operator Manifests
-# module "aks_project_deploy_knative_operator_manifests" {
-#   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-#   playbook   = var.playbook
-#   replayable = var.replayable
-#   tags       = ["knative"]
-#   name       = var.ansible_hostname
-#   extra_vars = {
-#     domain                   = local.knativeDomain
-#     kubeConfigPath           = var.kubeConfigFilename
-#     ansible_connection       = var.ansible_connection
-#     knativeServingName       = var.knativeServingName
-#     knativeEventingName      = var.knativeEventingName
-#     knativeServingNamespace  = var.knativeServingNamespace
-#     knativeEventingNamespace = var.knativeEventingNamespace
-#     knativeOperatorSrc       = local.knative.operator.filename
-#     knativeNetIstioSrc       = local.knative.net_istio.filename
-#     host                     = module.aks_project_aks_cluster.kube_admin_config[0].host
-#     client_key               = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
-#     client_cert              = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
-#     ca_cert                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
+# # Create Cloudflare Secret in ISTIO GW namespace
+# module "aks_project_cloudflare_k8s_dns_secret_token" {
+#   source = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
+#   metadata_block = {
+#     namespace = var.istio_namespace
+#     name      = var.cloudflare_secretKeyRef_name
+#   }
+#   data = {
+#     (var.cloudflare_secretKeyRef_key) = module.aks_project_cloudflare_api_token.value
 #   }
 #   depends_on = [
-#     module.aks_project_download_knative_manifests,
-#     module.aks_project_aks_cluster_helm_deployment
+#     module.aks_project_aks_cluster_helm_deployment_dependencies
 #   ]
 # }
-
-# Create GW Routes
-module "aks_project_k8s_istio_gw_routes" {
-  source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
-  for_each  = local.istioGateway
-  yaml_body = each.value.yaml_body
-  depends_on = [
-    module.aks_project_aks_cluster_helm_deployment
-  ]
-}
+#
+# # Create Cert Manager Manifests
+# module "aks_project_k8s_cert_manager_issuer_manifest" {
+#   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
+#   for_each  = local.cert_manager_issuer_manifest
+#   yaml_body = each.value.yaml_body
+#   depends_on = [
+#     module.aks_project_aks_cluster_helm_deployment_dependencies
+#   ]
+# }
+#
+# # Applying deployments after the dependencies have being applied
+# module "aks_project_aks_cluster_helm_deployment" {
+#   source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
+#   for_each          = local.helm_deployment
+#   set               = each.value.set
+#   name              = each.value.name
+#   chart             = each.value.chart
+#   force_update      = var.force_update
+#   values            = each.value.values
+#   helm_version      = each.value.version
+#   create_namespace  = var.create_namespace
+#   namespace         = each.value.namespace
+#   dependency_update = var.dependency_update
+#   repository        = each.value.repository
+#   wait_for_jobs     = each.value.wait_for_jobs
+#   depends_on = [
+#     module.aks_project_cloudflare_k8s_dns_secret,
+#     module.aks_project_k8s_cert_manager_issuer_manifest
+#   ]
+# }
+#
+# # Download Knative Manifests
+# module "aks_project_download_knative_manifests" {
+#   source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
+#   for_each             = local.knative
+#   content              = each.value.content
+#   file_permission      = var.file_permission
+#   filename             = each.value.filename
+#   directory_permission = var.directory_permission
+# }
+#
+# # Deploy Knative Operator Manifests
+# # module "aks_project_deploy_knative_operator_manifests" {
+# #   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+# #   playbook   = var.playbook
+# #   replayable = var.replayable
+# #   tags       = ["knative"]
+# #   name       = var.ansible_hostname
+# #   extra_vars = {
+# #     domain                   = local.knativeDomain
+# #     kubeConfigPath           = var.kubeConfigFilename
+# #     ansible_connection       = var.ansible_connection
+# #     knativeServingName       = var.knativeServingName
+# #     knativeEventingName      = var.knativeEventingName
+# #     knativeServingNamespace  = var.knativeServingNamespace
+# #     knativeEventingNamespace = var.knativeEventingNamespace
+# #     knativeOperatorSrc       = local.knative.operator.filename
+# #     knativeNetIstioSrc       = local.knative.net_istio.filename
+# #     host                     = module.aks_project_aks_cluster.kube_admin_config[0].host
+# #     client_key               = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
+# #     client_cert              = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
+# #     ca_cert                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
+# #   }
+# #   depends_on = [
+# #     module.aks_project_download_knative_manifests,
+# #     module.aks_project_aks_cluster_helm_deployment
+# #   ]
+# # }
+#
+# # Create GW Routes
+# # module "aks_project_k8s_istio_gw_routes" {
+# #   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
+# #   for_each  = local.istioGateway
+# #   yaml_body = each.value.yaml_body
+# #   depends_on = [
+# #     module.aks_project_aks_cluster_helm_deployment
+# #   ]
+# # }

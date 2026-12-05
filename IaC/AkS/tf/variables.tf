@@ -468,12 +468,6 @@ variable "managedDisks" {
   }))
 }
 
-variable "cloudConfigSecretName" {
-  description = "Cloud config secret name."
-  type        = string
-  default     = "azure-cloud-provider"
-}
-
 variable "istioHelmChartUrl" {
   description = "Istio Helm charts url."
   type        = string

@@ -186,36 +186,6 @@ locals {
     }
   ]
 
-  azure_csi_driver = {
-    wait             = true
-    wait_for_jobs    = false
-    create_namespace = false
-    version          = "1.36.0"
-    namespace        = var.kube_namespace
-    name             = "azuredisk-csi-driver"
-    chart            = "azuredisk-csi-driver"
-    repository       = "https://raw.githubusercontent.com/kubernetes-sigs/azuredisk-csi-driver/master/charts"
-    set = [
-      {
-        name  = "node.cloudConfigSecretName"
-        value = var.cloudConfigSecretName
-      },
-      {
-        name  = "node.cloudConfigSecretNamesapce"
-        value = var.kube_namespace
-      },
-      {
-        name  = "controller.cloudConfigSecretName"
-        value = var.cloudConfigSecretName
-      },
-      {
-        name  = "controller.cloudConfigSecretNamespace"
-        value = var.kube_namespace
-      }
-    ]
-    values = []
-  }
-
   helm_deployment_dependencies = {
     alloy = {
       wait             = true
@@ -344,8 +314,8 @@ locals {
           configurationScan    = "enable"
           vulnerabilityScan    = "enable"
           networkPolicyService = "enable"
+          storageClass         = "default"
           clusterName          = "custom-azure-k8s"
-          storageClass         = var.managedDisks["kubescape-storage"].storage_class_name
         })
       ]
     },
@@ -464,8 +434,8 @@ locals {
       create_namespace = false
       wait_for_jobs    = false
       version          = "3.2.1"
-      name             = "tempo-distributed"
-      chart            = "tempo-distributed"
+      name             = "tempo"
+      chart            = "tempo"
       namespace        = var.monitoring_namespace
       repository       = var.grafanaCommunityHelmChartUrl
       set              = []
