@@ -10,3 +10,5 @@
       tags: [ knative ]
     - role: namespace
       tags: [ namespace ]
+    - role: k8sIssuer
+      tags: [ k8sIssuer ]

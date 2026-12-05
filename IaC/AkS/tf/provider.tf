@@ -16,6 +16,7 @@ provider "cloudflare" {
 }
 
 provider "kubectl" {
+  lazy_load              = var.lazy_load
   load_config_file       = var.load_config_file
   apply_retry_count      = var.apply_retry_count
   host                   = module.aks_project_aks_cluster.kube_admin_config[0].host

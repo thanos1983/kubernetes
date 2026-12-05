@@ -287,11 +287,6 @@ variable "crio_version" {
   default     = "v1.37"
 }
 
-variable "CLOUDFLARE_ZONE_ID" {
-  description = "Zone ID (can be found on the UI)."
-  type        = string
-}
-
 variable "status" {
   description = "Status of the token."
   type        = string
@@ -462,10 +457,4 @@ variable "file_permission" {
   description = "Permissions to set for the output file (before umask), expressed as string in numeric notation."
   type        = string
   default     = "0600"
-}
-
-variable "ansible_hostname" {
-  description = "The ip/name of the target host to use instead of inventory_hostname."
-  type        = string
-  default     = "localhost"
 }

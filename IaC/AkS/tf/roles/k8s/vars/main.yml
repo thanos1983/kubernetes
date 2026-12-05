@@ -1,2 +1,25 @@
 ---
-# vars file for IaCaKs/tf/roles/k8s
+# vars file for IaC/k8s/tf/roles/k8s
+kube:
+  config:
+    timeout: 1500 # 25 minutes
+
+kubeadm:
+  dir: "/tmp"
+  certCustomKeyFile: "certificate-custom-key.yml"
+  crioUnixSocket: "unix:///var/run/crio/crio.sock"
+
+kubeadmFiles:
+  kubeadmScript:
+    mode: '0644'
+    src: 'kubeadm.sh.j2'
+    dest: '{{ kubeadm.dir }}/kubeadm.sh'
+  kubeadmConfFile:
+    mode: '0644'
+    src: 'kubelet-config.yaml.j2'
+    dest: '{{ kubeadm.dir }}/kubelet-config.yaml'
+
+crio:
+  metrics:
+    metricsYamlFile: "{{ role_path }}/files/cluster.yaml"
+    url: "https://raw.githubusercontent.com/cri-o/cri-o/refs/heads/main/contrib/metrics-exporter/cluster.yaml"

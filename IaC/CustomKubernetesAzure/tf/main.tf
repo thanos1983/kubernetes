@@ -704,33 +704,33 @@ module "project_k8s_deploy_knative_operator_manifests" {
 }
 
 # Create GW Routes
-# module "project_k8s_istio_gw_routes" {
-#   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-#   for_each   = local.istioGateway
-#   tags       = ["IstioGWRoutes"]
-#   playbook   = var.playbook
-#   replayable = var.replayable
-#   name       = module.project_main_nodes["master01"].public_ip_address
-#   extra_vars = {
-#     hosts                                        = each.value.hosts
-#     component                                    = each.value.component
-#     namespace                                    = each.value.namespace
-#     secretName                                   = each.value.secretName
-#     commonName                                   = each.value.commonName
-#     kubernetesVersion                            = var.kubernetes_version
-#     gatewayName                                  = each.value.gatewayName
-#     gatewayTlsMode                               = each.value.gatewayTlsMode
-#     gatewaySelector                              = each.value.gatewaySelector
-#     kubeConfigDestination                        = local.kubeConfigDestination
-#     virtualServiceName                           = each.value.virtualServiceName
-#     certificateNamespace                         = each.value.certificateNamespace
-#     virtualServiceGateways                       = each.value.virtualServiceGateways
-#     certificateIssuerRefName                     = each.value.certificateIssuerRefName
-#     virtualServiceHttpMatchUriPrefix             = each.value.virtualServiceHttpMatchUriPrefix
-#     virtualServiceHttpRouteDestinationHost       = each.value.virtualServiceHttpRouteDestinationHost
-#     virtualServiceHttpRouteDestinationPortNumber = each.value.virtualServiceHttpRouteDestinationPortNumber
-#   }
-#   depends_on = [
-#     module.project_k8s_cluster_helm_open_webui_deployment
-#   ]
-# }
+module "project_k8s_istio_gw_routes" {
+  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+  for_each   = local.istioGateway
+  tags       = ["IstioGWRoutes"]
+  playbook   = var.playbook
+  replayable = var.replayable
+  name       = module.project_main_nodes["master01"].public_ip_address
+  extra_vars = {
+    hosts                                        = each.value.hosts
+    component                                    = each.value.component
+    namespace                                    = each.value.namespace
+    secretName                                   = each.value.secretName
+    commonName                                   = each.value.commonName
+    kubernetesVersion                            = var.kubernetes_version
+    gatewayName                                  = each.value.gatewayName
+    gatewayTlsMode                               = each.value.gatewayTlsMode
+    gatewaySelector                              = each.value.gatewaySelector
+    kubeConfigDestination                        = local.kubeConfigDestination
+    virtualServiceName                           = each.value.virtualServiceName
+    certificateNamespace                         = each.value.certificateNamespace
+    virtualServiceGateways                       = each.value.virtualServiceGateways
+    certificateIssuerRefName                     = each.value.certificateIssuerRefName
+    virtualServiceHttpMatchUriPrefix             = each.value.virtualServiceHttpMatchUriPrefix
+    virtualServiceHttpRouteDestinationHost       = each.value.virtualServiceHttpRouteDestinationHost
+    virtualServiceHttpRouteDestinationPortNumber = each.value.virtualServiceHttpRouteDestinationPortNumber
+  }
+  depends_on = [
+    module.project_k8s_cluster_helm_open_webui_deployment
+  ]
+}

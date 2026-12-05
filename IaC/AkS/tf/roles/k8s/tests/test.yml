@@ -2,4 +2,4 @@
 - hosts: localhost
   remote_user: root
   roles:
-    - IaCaKs/tf/roles/k8s
+    - IaC/k8s/tf/roles/k8s

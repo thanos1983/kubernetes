@@ -1,10 +1,16 @@
+policy: sync
+txtOwnerId: ${txtOwnerId}
+
+domainFilters:
+  - ${zone}
+
 provider:
   name: cloudflare
+
 sources:
-  - service
-  - ingress
   - istio-gateway
   - istio-virtualservice
+
 env:
   - name: CF_API_TOKEN
     valueFrom:

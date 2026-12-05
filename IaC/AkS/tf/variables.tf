@@ -159,12 +159,6 @@ variable "storage_account" {
   type        = string
 }
 
-variable "public_network_access_enabled" {
-  description = "Whether the public network access is enabled?"
-  type        = bool
-  default     = true
-}
-
 variable "knativeServingName" {
   description = "The name where the Knative Serving will be used after deployment."
   type        = string
@@ -255,6 +249,13 @@ variable "reflection-allowed-namespaces" {
   default     = "demo-dev,demo-sit,demo-uat,demo-prod"
 }
 
+
+variable "lazy_load" {
+  description = "When true, kubeconfig resolution errors at provider-configure time are swallowed and the actual client is built lazily on first use."
+  type        = bool
+  default     = true
+}
+
 variable "apply_retry_count" {
   description = "Defines the number of attempts any create/update action will take."
   type        = number
@@ -283,12 +284,6 @@ variable "network_policy" {
   description = "Sets up network policy to be used with Azure CNI."
   type        = string
   default     = "calico"
-}
-
-variable "service_endpoints" {
-  description = "The list of Service endpoints to associate with the subnet."
-  type        = list(string)
-  default     = ["Microsoft.AzureActiveDirectory", "Microsoft.ContainerRegistry", "Microsoft.Storage"]
 }
 
 variable "faasNamespace" {
@@ -367,6 +362,12 @@ variable "status" {
   description = "Status of the token."
   type        = string
   default     = "active"
+}
+
+variable "grafanaHelmChartUrl" {
+  description = "Grafana Helm charts url."
+  type        = string
+  default     = "https://grafana.github.io/helm-charts"
 }
 
 variable "monitoringHelmChartUrl" {

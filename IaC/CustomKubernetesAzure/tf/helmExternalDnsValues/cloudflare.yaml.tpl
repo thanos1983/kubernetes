@@ -1,4 +1,5 @@
 policy: sync
+txtOwnerId: ${txtOwnerId}
 
 domainFilters:
   - ${zone}

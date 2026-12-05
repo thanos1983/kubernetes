@@ -46,10 +46,20 @@ module "aks_project_virtual_network" {
 
 # Create Virtual Networks Subnets
 module "aks_project_virtual_network_subNet" {
-  source               = "git@github.com:thanos1983/terraform.git//Azure/modules/VirtualNetworkSubNet"
-  for_each             = local.network.virtual_network.subnets
+  source   = "git@github.com:thanos1983/terraform.git//Azure/modules/VirtualNetworkSubNet"
+  for_each = local.network.virtual_network.subnets
+  service_endpoint_blocks = [
+    {
+      service = "Microsoft.Storage"
+    },
+    {
+      service = "Microsoft.ContainerRegistry"
+    },
+    {
+      service = "Microsoft.AzureActiveDirectory"
+    }
+  ]
   name                 = each.value.name
-  service_endpoints    = var.service_endpoints
   address_prefixes     = each.value.address_prefixes
   resource_group_name  = module.aks_project_resource_group.name
   virtual_network_name = module.aks_project_virtual_network.name
@@ -137,17 +147,16 @@ module "aks_project_knative_dns_records" {
   name     = each.value.name
   type     = each.value.type
   content  = each.value.content
-  zone_id  = var.CLOUDFLARE_ZONE_ID
+  zone_id  = local.decoded_vault_yaml.cloudflare.zone_id
 }
 
 # Create Storage Account
 module "aks_project_storage_account" {
-  source                        = "git@github.com:thanos1983/terraform.git//Azure/modules/StorageAccount"
-  tags                          = var.tags
-  name                          = var.storage_account
-  public_network_access_enabled = var.public_network_access_enabled
-  resource_group_name           = module.aks_project_resource_group.name
-  location                      = module.aks_project_resource_group.location
+  source              = "git@github.com:thanos1983/terraform.git//Azure/modules/StorageAccount"
+  tags                = var.tags
+  name                = var.storage_account
+  resource_group_name = module.aks_project_resource_group.name
+  location            = module.aks_project_resource_group.location
 }
 
 # Create Storage Account Network Rules
@@ -173,6 +182,10 @@ module "aks_project_storage_account_container" {
   for_each           = tomap(var.storage_account_container_names)
   name               = each.value
   storage_account_id = module.aks_project_storage_account.id
+}
+
+output "container" {
+  value = module.aks_project_storage_account_container
 }
 
 # Create all needed NameSpace(s)

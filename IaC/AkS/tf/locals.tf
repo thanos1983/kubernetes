@@ -190,23 +190,22 @@ locals {
     alloy = {
       wait             = true
       recreate_pods    = true
-      create_namespace = true
+      create_namespace = false
       wait_for_jobs    = false
-      version          = "1.6.0"
       name             = "alloy"
       chart            = "alloy"
+      version          = "1.16.0"
+      repository       = var.grafanaHelmChartUrl
       namespace        = var.monitoring_namespace
-      repository       = var.monitoringHelmChartUrl
       set              = []
       values = [
         templatefile("${path.module}/helmAlloyValues/values.yaml.tpl", {
           loggingLevel          = "info"
           loggingFormat         = "logfmt"
           environment           = var.environment
-          grafanaEndpointUrl    = "http://grafana.${var.monitoring_namespace}.svc.cluster.local:80"
+          tempoEndpoint         = "http://tempo.${var.monitoring_namespace}.svc.cluster.local:3200"
           lokiEndpointUrl       = "http://loki-gateway.${var.monitoring_namespace}.svc.cluster.local:80"
-          tempoEndpoint         = "http://tempo-distributed-distributor.${var.monitoring_namespace}.svc.cluster.local:3200"
-          prometheusEndpointUrl = "http://prometheus-prometheus-pushgateway.${var.monitoring_namespace}.svc.cluster.local:9091"
+          prometheusEndpointUrl = "http://prometheus-server.${var.monitoring_namespace}.svc.cluster.local:80"
         })
       ]
     },
@@ -263,8 +262,10 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmExternalDnsValues/cloudflare.yaml.tpl", {
+          zone                         = var.zone
           cloudflare_secretKeyRef_key  = var.cloudflare_secretKeyRef_key
           cloudflare_secretKeyRef_name = var.cloudflare_secretKeyRef_name
+          txtOwnerId                   = local.decoded_vault_yaml.cloudflare.zone_id
         })
       ]
     },
@@ -303,9 +304,9 @@ locals {
           STORAGE_ACCOUNT_NAME              = module.aks_project_storage_account.name
           STORAGE_ACCOUNT_KEY               = module.aks_project_storage_account.primary_access_key
           STORAGE_ACCOUNT_CONNECTION_STRING = module.aks_project_storage_account.primary_connection_string
-          STORAGE_ACCOUNT_CONTAINER_ADMIN   = module.aks_project_storage_account_container["loki-admin"].name
-          STORAGE_ACCOUNT_CONTAINER_RULER   = module.aks_project_storage_account_container["loki-ruler"].name
-          STORAGE_ACCOUNT_CONTAINER_CHUNKS  = module.aks_project_storage_account_container["loki-chunk"].name
+          STORAGE_ACCOUNT_CONTAINER_ADMIN   = module.aks_project_storage_account_container["loki_container_admin"].name
+          STORAGE_ACCOUNT_CONTAINER_RULER   = module.aks_project_storage_account_container["loki_container_ruler"].name
+          STORAGE_ACCOUNT_CONTAINER_CHUNKS  = module.aks_project_storage_account_container["loki_container_chunk"].name
           PROMETHEUS_ALERT_URL              = "http://prometheus-alertmanager.${var.monitoring_namespace}.svc.cluster.local:9093"
         })
       ]
@@ -384,13 +385,14 @@ locals {
     },
     sealed-secrets = {
       wait             = true
+      recreate_pods    = true
       create_namespace = true
       wait_for_jobs    = false
-      version          = "2.18.1"
+      version          = "2.22.0"
       name             = "sealed-secrets"
       chart            = "sealed-secrets"
       namespace        = var.sealed_secrets_namespace
-      repository       = "https://bitnami-labs.github.io/sealed-secrets"
+      repository       = "https://bitnami.github.io/sealed-secrets"
       set              = []
       values           = []
     },
