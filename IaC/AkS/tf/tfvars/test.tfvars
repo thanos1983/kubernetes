@@ -7,7 +7,7 @@ issuer_name         = "letsencrypt-stage"
 secret_key_ref      = "letsencrypt-stage"
 storage_account     = "stdemotestaks"
 aks_cluster_name    = "demo_test_aks_cluster"
-kubernetes_version  = "1.33.3"
+kubernetes_version  = "1.37.1"
 resource_group_name = "demoTestRG"
 ingressReplicaCount = 1
 

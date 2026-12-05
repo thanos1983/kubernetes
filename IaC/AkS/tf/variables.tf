@@ -174,13 +174,13 @@ variable "knativeServingNamespace" {
 variable "knativeOperatorVersion" {
   description = "The version of the Knative operator to deploy."
   type        = string
-  default     = "1.20.0"
+  default     = "1.24.0"
 }
 
 variable "knativeNetIstioVersion" {
   description = "The version of the Knative net-istio plugin to deploy."
   type        = string
-  default     = "1.20.1"
+  default     = "1.24.0"
 }
 
 variable "knativeEventingName" {

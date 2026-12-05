@@ -6,7 +6,7 @@ issuer_name         = "letsencrypt-prod"
 secret_key_ref      = "letsencrypt-prod"
 storage_account     = "demoprodaks"
 aks_cluster_name    = "demo_test_aks_cluster"
-kubernetes_version  = "1.33.3"
+kubernetes_version  = "1.37.1"
 resource_group_name = "demoProdRG"
 ingressReplicaCount = 2
 
