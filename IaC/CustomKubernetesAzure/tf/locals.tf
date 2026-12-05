@@ -685,340 +685,6 @@ locals {
         }
       }
     },
-    loki-backend-0 = {
-      storageClass = {
-        metadata = {
-          name = var.managedDisks["loki-backend-0"].storage_class_name
-        }
-        provisioner = var.storageClassProvisioner
-        parameters = {
-          skuName = var.managedDisks["loki-backend-0"].storage_account_type
-        }
-        reclaimPolicy        = "Retain"
-        volumeBindingMode    = "Immediate"
-        allowVolumeExpansion = false
-      }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["loki-backend-0"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["loki-backend-0"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["loki-backend-0"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["loki-backend-0"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["loki-backend-0"].persistent_volume_claim
-          namespace = var.monitoringNamespace
-        }
-        spec = {
-          storageClassName = var.managedDisks["loki-backend-0"].storage_class_name
-          volumeName       = var.managedDisks["loki-backend-0"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["loki-backend-0"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
-    },
-    loki-backend-1 = {
-      storageClass = {
-        metadata = {
-          name = var.managedDisks["loki-backend-1"].storage_class_name
-        }
-        provisioner = var.storageClassProvisioner
-        parameters = {
-          skuName = var.managedDisks["loki-backend-1"].storage_account_type
-        }
-        reclaimPolicy        = "Retain"
-        volumeBindingMode    = "Immediate"
-        allowVolumeExpansion = false
-      }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["loki-backend-1"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["loki-backend-1"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["loki-backend-1"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["loki-backend-1"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["loki-backend-1"].persistent_volume_claim
-          namespace = var.monitoringNamespace
-        }
-        spec = {
-          storageClassName = var.managedDisks["loki-backend-1"].storage_class_name
-          volumeName       = var.managedDisks["loki-backend-1"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["loki-backend-1"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
-    },
-    loki-backend-2 = {
-      storageClass = {
-        metadata = {
-          name = var.managedDisks["loki-backend-2"].storage_class_name
-        }
-        provisioner = var.storageClassProvisioner
-        parameters = {
-          skuName = var.managedDisks["loki-backend-2"].storage_account_type
-        }
-        reclaimPolicy        = "Retain"
-        volumeBindingMode    = "Immediate"
-        allowVolumeExpansion = false
-      }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["loki-backend-2"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["loki-backend-2"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["loki-backend-2"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["loki-backend-2"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["loki-backend-2"].persistent_volume_claim
-          namespace = var.monitoringNamespace
-        }
-        spec = {
-          storageClassName = var.managedDisks["loki-backend-2"].storage_class_name
-          volumeName       = var.managedDisks["loki-backend-2"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["loki-backend-2"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
-    },
-    loki-write-0 = {
-      storageClass = {
-        metadata = {
-          name = var.managedDisks["loki-write-0"].storage_class_name
-        }
-        provisioner = var.storageClassProvisioner
-        parameters = {
-          skuName = var.managedDisks["loki-write-0"].storage_account_type
-        }
-        reclaimPolicy        = "Retain"
-        volumeBindingMode    = "Immediate"
-        allowVolumeExpansion = false
-      }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["loki-write-0"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["loki-write-0"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["loki-write-0"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["loki-write-0"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["loki-write-0"].persistent_volume_claim
-          namespace = var.monitoringNamespace
-        }
-        spec = {
-          storageClassName = var.managedDisks["loki-write-0"].storage_class_name
-          volumeName       = var.managedDisks["loki-write-0"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["loki-write-0"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
-    },
-    loki-write-1 = {
-      storageClass = {
-        metadata = {
-          name = var.managedDisks["loki-write-1"].storage_class_name
-        }
-        provisioner = var.storageClassProvisioner
-        parameters = {
-          skuName = var.managedDisks["loki-write-1"].storage_account_type
-        }
-        reclaimPolicy        = "Retain"
-        volumeBindingMode    = "Immediate"
-        allowVolumeExpansion = false
-      }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["loki-write-1"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["loki-write-1"].disk_size_gb}Gi"
-          }
-          accessModes                   = ["ReadWriteOnce"]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["loki-write-1"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["loki-write-1"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["loki-write-1"].persistent_volume_claim
-          namespace = var.monitoringNamespace
-        }
-        spec = {
-          storageClassName = var.managedDisks["loki-write-1"].storage_class_name
-          volumeName       = var.managedDisks["loki-write-1"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["loki-write-1"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
-    },
-    loki-write-2 = {
-      storageClass = {
-        metadata = {
-          name = var.managedDisks["loki-write-2"].storage_class_name
-        }
-        provisioner = var.storageClassProvisioner
-        parameters = {
-          skuName = var.managedDisks["loki-write-2"].storage_account_type
-        }
-        reclaimPolicy        = "Retain"
-        volumeBindingMode    = "Immediate"
-        allowVolumeExpansion = false
-      }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["loki-write-2"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["loki-write-2"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["loki-write-2"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["loki-write-2"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["loki-write-2"].persistent_volume_claim
-          namespace = var.monitoringNamespace
-        }
-        spec = {
-          storageClassName = var.managedDisks["loki-write-2"].storage_class_name
-          volumeName       = var.managedDisks["loki-write-2"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["loki-write-2"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
-    },
     ollama = {
       storageClass = {
         metadata = {
@@ -1582,6 +1248,7 @@ locals {
           tempoSecretKeyRefName = var.tempoSecretName
           storageAccountName    = module.project_storage_account.name
           tempoContainerName    = local.storage_account_container.tempo.name
+          storageAccountKey     = module.project_storage_account.primary_access_key
         })
       ]
     },
@@ -1602,17 +1269,6 @@ locals {
           tempoEndPointQuery = "http://tempo.${var.monitoringNamespace}.svc.cluster.local:3200"
         })
       ]
-    }
-  }
-
-  knative = {
-    operator = {
-      filename = "${path.module}/roles/knative/files/operator.yaml"
-      content  = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
-    }
-    net_istio = {
-      filename = "${path.module}/roles/knative/files/net-istio.yaml"
-      content  = data.http.net_istio.response_body
     }
   }
 
@@ -1775,6 +1431,17 @@ locals {
       commonName                                   = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
       virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-prometheus"
       virtualServiceHttpRouteDestinationHost       = "prometheus-server.${var.monitoringNamespace}.svc.cluster.local"
+    }
+  }
+
+  knative = {
+    net_istio = {
+      content  = data.http.net_istio.response_body
+      filename = "${path.module}/roles/knative/files/net-istio.yaml"
+    }
+    operator = {
+      filename = "${path.module}/roles/knative/files/operator.yaml"
+      content  = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
     }
   }
 }

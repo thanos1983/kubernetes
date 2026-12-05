@@ -36,60 +36,6 @@ managedDisks = {
     persistent_volume_claim = "grafana"
     storage_class_name      = "azuredisk-grafana"
   }
-  loki-backend-0 = {
-    disk_size_gb            = "2"
-    name                    = "loki-backend-0"
-    create_option           = "Empty"
-    storage_account_type    = "Standard_LRS"
-    persistent_volume_name  = "data-loki-backend-0"
-    persistent_volume_claim = "data-loki-backend-0"
-    storage_class_name      = "azuredisk-loki-backend0"
-  }
-  loki-backend-1 = {
-    disk_size_gb            = "2"
-    name                    = "loki-backend-1"
-    create_option           = "Empty"
-    storage_account_type    = "Standard_LRS"
-    persistent_volume_name  = "data-loki-backend-1"
-    persistent_volume_claim = "data-loki-backend-1"
-    storage_class_name      = "azuredisk-loki-backend1"
-  }
-  loki-backend-2 = {
-    disk_size_gb            = "2"
-    name                    = "loki-backend-2"
-    create_option           = "Empty"
-    storage_account_type    = "Standard_LRS"
-    persistent_volume_name  = "data-loki-backend-2"
-    persistent_volume_claim = "data-loki-backend-2"
-    storage_class_name      = "azuredisk-loki-backend2"
-  }
-  loki-write-0 = {
-    disk_size_gb            = "2"
-    name                    = "loki-write-0"
-    create_option           = "Empty"
-    storage_account_type    = "Standard_LRS"
-    persistent_volume_name  = "data-loki-write-0"
-    persistent_volume_claim = "data-loki-write-0"
-    storage_class_name      = "azuredisk-loki-write0"
-  }
-  loki-write-1 = {
-    disk_size_gb            = "2"
-    name                    = "loki-write-1"
-    create_option           = "Empty"
-    storage_account_type    = "Standard_LRS"
-    persistent_volume_name  = "data-loki-write-1"
-    persistent_volume_claim = "data-loki-write-1"
-    storage_class_name      = "azuredisk-loki-write1"
-  }
-  loki-write-2 = {
-    disk_size_gb            = "2"
-    name                    = "loki-write-2"
-    create_option           = "Empty"
-    storage_account_type    = "Standard_LRS"
-    persistent_volume_name  = "data-loki-write-2"
-    persistent_volume_claim = "data-loki-write-2"
-    storage_class_name      = "azuredisk-loki-write2"
-  }
   ollama = {
     disk_size_gb            = "10"
     name                    = "open-webui-ollama"

@@ -280,62 +280,62 @@ module "aks_project_aks_cluster_helm_deployment_dependencies" {
   ]
 }
 
-# # Create Cloudflare Secret in ISTIO GW namespace
-# module "aks_project_cloudflare_k8s_dns_secret_token" {
-#   source = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
-#   metadata_block = {
-#     namespace = var.istio_namespace
-#     name      = var.cloudflare_secretKeyRef_name
-#   }
-#   data = {
-#     (var.cloudflare_secretKeyRef_key) = module.aks_project_cloudflare_api_token.value
-#   }
-#   depends_on = [
-#     module.aks_project_aks_cluster_helm_deployment_dependencies
-#   ]
-# }
-#
-# # Create Cert Manager Manifests
-# module "aks_project_k8s_cert_manager_issuer_manifest" {
-#   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
-#   for_each  = local.cert_manager_issuer_manifest
-#   yaml_body = each.value.yaml_body
-#   depends_on = [
-#     module.aks_project_aks_cluster_helm_deployment_dependencies
-#   ]
-# }
-#
-# # Applying deployments after the dependencies have being applied
-# module "aks_project_aks_cluster_helm_deployment" {
-#   source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
-#   for_each          = local.helm_deployment
-#   set               = each.value.set
-#   name              = each.value.name
-#   chart             = each.value.chart
-#   force_update      = var.force_update
-#   values            = each.value.values
-#   helm_version      = each.value.version
-#   create_namespace  = var.create_namespace
-#   namespace         = each.value.namespace
-#   dependency_update = var.dependency_update
-#   repository        = each.value.repository
-#   wait_for_jobs     = each.value.wait_for_jobs
-#   depends_on = [
-#     module.aks_project_cloudflare_k8s_dns_secret,
-#     module.aks_project_k8s_cert_manager_issuer_manifest
-#   ]
-# }
-#
-# # Download Knative Manifests
-# module "aks_project_download_knative_manifests" {
-#   source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
-#   for_each             = local.knative
-#   content              = each.value.content
-#   file_permission      = var.file_permission
-#   filename             = each.value.filename
-#   directory_permission = var.directory_permission
-# }
-#
+# Create Cloudflare Secret in ISTIO GW namespace
+module "aks_project_cloudflare_k8s_dns_secret_token" {
+  source = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
+  metadata_block = {
+    namespace = var.istio_namespace
+    name      = var.cloudflare_secretKeyRef_name
+  }
+  data = {
+    (var.cloudflare_secretKeyRef_key) = module.aks_project_cloudflare_api_token.value
+  }
+  depends_on = [
+    module.aks_project_aks_cluster_helm_deployment_dependencies
+  ]
+}
+
+# Create Cert Manager Manifests
+module "aks_project_k8s_cert_manager_issuer_manifest" {
+  source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
+  for_each  = local.cert_manager_issuer_manifest
+  yaml_body = each.value.yaml_body
+  depends_on = [
+    module.aks_project_aks_cluster_helm_deployment_dependencies
+  ]
+}
+
+# Applying deployments after the dependencies have being applied
+module "aks_project_aks_cluster_helm_deployment" {
+  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
+  for_each          = local.helm_deployment
+  set               = each.value.set
+  name              = each.value.name
+  chart             = each.value.chart
+  force_update      = var.force_update
+  values            = each.value.values
+  helm_version      = each.value.version
+  create_namespace  = var.create_namespace
+  namespace         = each.value.namespace
+  dependency_update = var.dependency_update
+  repository        = each.value.repository
+  wait_for_jobs     = each.value.wait_for_jobs
+  depends_on = [
+    module.aks_project_cloudflare_k8s_dns_secret,
+    module.aks_project_k8s_cert_manager_issuer_manifest
+  ]
+}
+
+# Download Knative Manifests
+module "aks_project_download_knative_manifests" {
+  source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalFile"
+  for_each             = local.knative
+  content              = each.value.content
+  file_permission      = var.file_permission
+  filename             = each.value.filename
+  directory_permission = var.directory_permission
+}
+
 # # Deploy Knative Operator Manifests
 # # module "aks_project_deploy_knative_operator_manifests" {
 # #   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"

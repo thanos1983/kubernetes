@@ -27,7 +27,7 @@ storage:
     azure:
       container_name: ${tempoContainerName}
       storage_account_name: ${storageAccountName}
-      storage_account_key: ${STORAGE_ACCOUNT_ACCESS_KEY}
+      storage_account_key: ${storageAccountKey}
 
 distributor:
   config:

@@ -444,6 +444,7 @@ locals {
           TEMPO_TRACES_KEY               = var.tempo_traces_key
           TEMPO_TRACES_STG_KEY           = var.tempo_traces_stg_key
           STORAGE_ACCOUNT_NAME           = module.aks_project_storage_account.name
+          STORAGE_ACCOUNT_ACCESS_KEY     = module.aks_project_storage_account.primary_access_key
           STORAGE_ACCOUNT_CONTAINER_NAME = module.aks_project_storage_account_container["tempo_container_name"].name
         })
       ]
@@ -857,20 +858,20 @@ locals {
   }
 
   knative = {
+    net_istio = {
+      content  = data.http.net_istio.response_body
+      filename = "${path.module}/roles/knative/files/net-istio.yaml"
+    }
     operator = {
       filename = "${path.module}/roles/knative/files/operator.yaml"
       content  = replace(data.http.knative_operator.response_body, "initialDelaySeconds: 120", "initialDelaySeconds: 180")
     }
-    net_istio = {
-      filename = "${path.module}/roles/knative/files/net-istio.yaml"
-      content  = data.http.net_istio.response_body
-    }
   }
 }
 
-data "azurerm_subscription" "subscription" {}
-
+# User permissions
 data "azurerm_client_config" "current" {}
+data "azurerm_subscription" "subscription" {}
 
 data "http" "knative_operator" {
   url = "https://github.com/knative/operator/releases/download/knative-v${var.knativeOperatorVersion}/operator.yaml"
@@ -878,23 +879,4 @@ data "http" "knative_operator" {
 
 data "http" "net_istio" {
   url = "https://github.com/knative/net-istio/releases/download/knative-v${var.knativeNetIstioVersion}/net-istio.yaml"
-}
-
-data "kubectl_file_documents" "net_istio" {
-  content = data.http.net_istio.response_body
-}
-
-data "kubectl_file_documents" "knative_serving" {
-  content = templatefile("${path.module}/knativeManifests/knativeServing.yaml.tpl", {
-    knativeServingName      = var.knativeServingName
-    knativeServingNamespace = var.knativeServingNamespace
-    domain                  = local.knativeDomain
-  })
-}
-
-data "kubectl_file_documents" "knative_eventing" {
-  content = templatefile("${path.module}/knativeManifests/knativeEventing.yaml.tpl", {
-    knativeEventingName      = var.knativeEventingName
-    knativeEventingNamespace = var.knativeEventingNamespace
-  })
 }
