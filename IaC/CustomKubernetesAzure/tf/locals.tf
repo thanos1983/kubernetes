@@ -1,6 +1,6 @@
 locals {
-  kubeConfigDestination = "${path.module}/kube/config"
   vault_dir_file        = "${path.module}/vault/vault.yml"
+  kubeConfigDestination = "${path.module}/${var.kubeConfigFilename}"
   decoded_vault_yaml    = yamldecode(module.project_ansible_vault.yaml)
   knativeDomain         = "knative.${local.decoded_vault_yaml.cloudflare.zone}"
   vault_file            = "${path.module}/roles/k8s/files/certificate-custom-key.yml"
@@ -1289,7 +1289,7 @@ locals {
       version          = "1.32.0"
       name             = "istio-base"
       namespace        = var.istioNamespace
-      repository       = "https://blob.istio.io/istio-release/charts"
+      repository       = var.istioHelmChartUrl
       set = [
         {
           name  = "defaultRevision"
@@ -1306,7 +1306,7 @@ locals {
       version          = "1.32.0"
       name             = "istio-discovery"
       namespace        = var.istioNamespace
-      repository       = "https://blob.istio.io/istio-release/charts"
+      repository       = var.istioHelmChartUrl
       set              = []
       values = [
         templatefile("${path.module}/helmIstiodValues/values.yaml.tpl", {
@@ -1322,7 +1322,7 @@ locals {
       version          = "1.32.0"
       name             = "istio-cni"
       namespace        = var.istioNamespace
-      repository       = "https://blob.istio.io/istio-release/charts"
+      repository       = var.istioHelmChartUrl
       set = [
         {
           name  = "pilot.cni.enabled"
@@ -1339,7 +1339,7 @@ locals {
       chart            = "gateway"
       namespace        = var.istioNamespace
       name             = "istio-ingressgateway"
-      repository       = "https://blob.istio.io/istio-release/charts"
+      repository       = var.istioHelmChartUrl
       set = [
         {
           name  = "replicaCount"
@@ -1406,6 +1406,26 @@ locals {
         file("${path.module}/argoCDValues/values.yaml")
       ]
     },
+    external-dns = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      version          = "1.24.0"
+      name             = "external-dns"
+      chart            = "external-dns"
+      namespace        = var.certManagerNamespace
+      repository       = "https://kubernetes-sigs.github.io/external-dns/"
+      set              = []
+      values = [
+        templatefile("${path.module}/helmExternalDnsValues/cloudflare.yaml.tpl", {
+          zone                         = var.zone
+          cloudflare_secretKeyRef_key  = var.cloudflare_secretKeyRef_key
+          cloudflare_secretKeyRef_name = var.cloudflare_secretKeyRef_name
+          txtOwnerId                   = local.decoded_vault_yaml.cloudflare.zone_id
+        })
+      ]
+    },
     grafana = {
       wait             = true
       recreate_pods    = true
@@ -1432,26 +1452,6 @@ locals {
             "app.kubernetes.io/name"     = "grafana"
             "app.kubernetes.io/instance" = "grafana"
           }
-        })
-      ]
-    },
-    external-dns = {
-      wait             = true
-      recreate_pods    = true
-      create_namespace = false
-      wait_for_jobs    = false
-      version          = "1.24.0"
-      name             = "external-dns"
-      chart            = "external-dns"
-      namespace        = var.certManagerNamespace
-      repository       = "https://kubernetes-sigs.github.io/external-dns/"
-      set              = []
-      values = [
-        templatefile("${path.module}/helmExternalDnsValues/cloudflare.yaml.tpl", {
-          zone                         = var.zone
-          cloudflare_secretKeyRef_key  = var.cloudflare_secretKeyRef_key
-          cloudflare_secretKeyRef_name = var.cloudflare_secretKeyRef_name
-          txtOwnerId                   = local.decoded_vault_yaml.cloudflare.zone_id
         })
       ]
     },

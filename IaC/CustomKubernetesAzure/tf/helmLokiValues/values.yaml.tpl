@@ -1,5 +1,4 @@
 loki:
-  # Should authentication be enabled
   auth_enabled: false
   schemaConfig:
     configs:
@@ -12,6 +11,10 @@ loki:
           period: 24h
   ingester:
     chunk_encoding: snappy
+  tracing:
+    enabled: true
+  querier:
+    max_concurrent: 4
 
   storage:
     type: azure
@@ -69,3 +72,7 @@ indexGateway:
   replicas: 0
 bloomGateway:
   replicas: 0
+
+gateway:
+  autoscaling:
+    enabled: true

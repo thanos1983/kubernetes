@@ -39,19 +39,38 @@ loki:
       ruler: ${STORAGE_ACCOUNT_CONTAINER_RULER}
       admin: "${STORAGE_ACCOUNT_CONTAINER_ADMIN}"
       chunks: "${STORAGE_ACCOUNT_CONTAINER_CHUNKS}"
+    object_store:
+      azure:
+        # Storage account name
+        account_name: "${STORAGE_ACCOUNT_NAME}"
+        # Optional storage account key
+        account_key: "${STORAGE_ACCOUNT_KEY}"
 
 deploymentMode: SimpleScalable
 
 backend:
-  replicas: 3
+  replicas: ${replicas}
 read:
-  replicas: 3
+  replicas: ${replicas}
 write:
-  replicas: 3
+  replicas: ${replicas}
 
-# Disable minio storage
-minio:
-  enabled: false
+ingester:
+  replicas: 0
+querier:
+  replicas: 0
+queryFrontend:
+  replicas: 0
+queryScheduler:
+  replicas: 0
+distributor:
+  replicas: 0
+compactor:
+  replicas: 0
+indexGateway:
+  replicas: 0
+bloomGateway:
+  replicas: 0
 
 gateway:
   autoscaling:

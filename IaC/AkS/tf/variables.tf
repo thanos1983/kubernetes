@@ -52,7 +52,6 @@ variable "file_permission" {
   default     = "0600"
 }
 
-# to be removed once the deployment is moved to a pipeline
 variable "kubeConfigFilename" {
   description = "The path to the file that will be created. Missing parent directories will be created."
   type        = string
@@ -370,8 +369,8 @@ variable "grafanaHelmChartUrl" {
   default     = "https://grafana.github.io/helm-charts"
 }
 
-variable "monitoringHelmChartUrl" {
-  description = "Grafana Helm charts url."
+variable "grafanaCommunityHelmChartUrl" {
+  description = "Grafana Community Helm charts url."
   type        = string
   default     = "https://grafana-community.github.io/helm-charts"
 }
@@ -426,4 +425,62 @@ variable "vault_password_file" {
   description = "Path to vault password file."
   type        = string
   default     = "~/.vault_password_file"
+}
+
+variable "kube_namespace" {
+  description = "The namespace for objects created by the Kubernetes system."
+  type        = string
+  default     = "kube-system"
+}
+
+variable "kubescapeNamespace" {
+  description = "The name space that we will use to deploy kubescape resources."
+  type        = string
+  default     = "kubescape"
+}
+
+variable "openWebuiNamespace" {
+  description = "The namespace in which openwebui charts are to be installed."
+  type        = string
+  default     = "openwebui"
+}
+
+variable "headlampReplicaCount" {
+  description = "Number of desired pods for Headlamp GUI."
+  type        = number
+}
+
+variable "ollamaNumberOfReplicas" {
+  description = "The number of replicas for Ollama Pod(s)."
+  type        = number
+}
+
+variable "managedDisks" {
+  description = "Azure Disks to be created for Persistence Data."
+  type = map(object({
+    name                    = string
+    disk_size_gb            = string
+    create_option           = string
+    storage_class_name      = string
+    storage_account_type    = string
+    persistent_volume_name  = string
+    persistent_volume_claim = string
+  }))
+}
+
+variable "cloudConfigSecretName" {
+  description = "Cloud config secret name."
+  type        = string
+  default     = "azure-cloud-provider"
+}
+
+variable "istioHelmChartUrl" {
+  description = "Istio Helm charts url."
+  type        = string
+  default     = "https://blob.istio.io/istio-release/charts"
+}
+
+variable "lokiNumberOfReplicas" {
+  description = "The number of replicas for Loki Pod(s). Minimum 3 because of SimpleScalable deploymentMode."
+  type        = number
 }

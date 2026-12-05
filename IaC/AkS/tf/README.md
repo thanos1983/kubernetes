@@ -851,6 +851,33 @@ NAME                                                   CLUSTER        CDS       
 istio-ingressgateway-9cc99c9db-xkt5l.istio-ingress     Kubernetes     SYNCED     SYNCED     SYNCED     SYNCED     NOT SENT     istiod-77d7cbcfdb-gfffq     1.22.2
 ````
 
+#### Ansible Vault
+
+In order for the user to use the `ansible.cfg` file, the user needs to navigate to the directory that the file is
+located. Sample of code:
+
+````bash
+$ cd IaC/k8s/tf/
+````
+
+If the user desires to use encrypted files on the repository we need to encrypt the file. Sample of code:
+
+````bash
+user@hostname:~/IaC/AkS/tf$ ansible-vault encrypt vault/vault.yml
+````
+
+If the user desires to view encrypted files on the repository. Sample of code:
+
+````bash
+user@hostname:~/IaC/AkS/tf$ ansible-vault view vault/vault.yml
+````
+
+If the user desires to edit encrypted files on the repository. Sample of code:
+
+````bash
+user@hostname:~/IaC/AkS/tf$ ansible-vault edit vault/vault.yml
+````
+
 #### Cert-Manager
 
 Independently if we followed the choice to use Ingress or Gateway for the kubernetes cluster if we choose to

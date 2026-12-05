@@ -360,6 +360,12 @@ variable "issuer_name_stage" {
   default     = "letsencrypt-stage"
 }
 
+variable "istioHelmChartUrl" {
+  description = "Istio Helm charts url."
+  type        = string
+  default     = "https://blob.istio.io/istio-release/charts"
+}
+
 variable "grafanaHelmChartUrl" {
   description = "Grafana Helm charts url."
   type        = string
@@ -457,4 +463,10 @@ variable "file_permission" {
   description = "Permissions to set for the output file (before umask), expressed as string in numeric notation."
   type        = string
   default     = "0600"
+}
+
+variable "kubeConfigFilename" {
+  description = "The path to the file that will be created. Missing parent directories will be created."
+  type        = string
+  default     = "kube/config"
 }

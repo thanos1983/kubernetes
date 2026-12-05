@@ -113,8 +113,8 @@ module "aks_project_aks_cluster" {
 module "aks_project_aks_cluster_kubeconfig" {
   source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalSensitiveFile"
   file_permission      = var.file_permission
-  filename             = local.kube_config_path
   directory_permission = var.directory_permission
+  filename             = local.kubeConfigDestination
   content              = module.aks_project_aks_cluster.kube_config_raw
 }
 
@@ -197,8 +197,6 @@ module "aks_project_create_namespaces" {
   tags       = ["namespace"]
   name       = var.ansible_hostname
   extra_vars = {
-    ansible_hostname   = var.ansible_hostname
-    kubeConfigPath     = var.kubeConfigFilename
     ansible_connection = var.ansible_connection
     namespaceName      = each.value.metadata.name
     istioInjection     = each.value.metadata.labels.istio-injection
@@ -259,6 +257,26 @@ module "aks_project_cloudflare_k8s_tempo_traces_stg_secret" {
   data = {
     (var.tempo_traces_key) = module.aks_project_storage_account.primary_access_key
   }
+  depends_on = [
+    module.aks_project_create_namespaces
+  ]
+}
+
+# Deploying Azure Disk CSI driver
+module "project_k8s_cluster_helm_azure_disk_csi_deployment" {
+  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
+  force_update      = var.force_update
+  dependency_update = var.dependency_update
+  set               = local.azure_csi_driver.set
+  wait              = local.azure_csi_driver.wait
+  name              = local.azure_csi_driver.name
+  chart             = local.azure_csi_driver.chart
+  values            = local.azure_csi_driver.values
+  helm_version      = local.azure_csi_driver.version
+  namespace         = local.azure_csi_driver.namespace
+  repository        = local.azure_csi_driver.repository
+  wait_for_jobs     = local.azure_csi_driver.wait_for_jobs
+  create_namespace  = local.azure_csi_driver.create_namespace
   depends_on = [
     module.aks_project_create_namespaces
   ]
@@ -343,32 +361,32 @@ module "aks_project_download_knative_manifests" {
 }
 
 # Deploy Knative Operator Manifests
-module "aks_project_deploy_knative_operator_manifests" {
-  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  playbook   = var.playbook
-  replayable = var.replayable
-  tags       = ["knative"]
-  name       = var.ansible_hostname
-  extra_vars = {
-    domain                   = local.knativeDomain
-    kubeConfigPath           = var.kubeConfigFilename
-    ansible_connection       = var.ansible_connection
-    knativeServingName       = var.knativeServingName
-    knativeEventingName      = var.knativeEventingName
-    knativeServingNamespace  = var.knativeServingNamespace
-    knativeEventingNamespace = var.knativeEventingNamespace
-    knativeOperatorSrc       = local.knative.operator.filename
-    knativeNetIstioSrc       = local.knative.net_istio.filename
-    host                     = module.aks_project_aks_cluster.kube_admin_config[0].host
-    client_key               = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
-    client_cert              = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
-    ca_cert                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
-  }
-  depends_on = [
-    module.aks_project_download_knative_manifests,
-    module.aks_project_aks_cluster_helm_deployment
-  ]
-}
+# module "aks_project_deploy_knative_operator_manifests" {
+#   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+#   playbook   = var.playbook
+#   replayable = var.replayable
+#   tags       = ["knative"]
+#   name       = var.ansible_hostname
+#   extra_vars = {
+#     domain                   = local.knativeDomain
+#     kubeConfigPath           = var.kubeConfigFilename
+#     ansible_connection       = var.ansible_connection
+#     knativeServingName       = var.knativeServingName
+#     knativeEventingName      = var.knativeEventingName
+#     knativeServingNamespace  = var.knativeServingNamespace
+#     knativeEventingNamespace = var.knativeEventingNamespace
+#     knativeOperatorSrc       = local.knative.operator.filename
+#     knativeNetIstioSrc       = local.knative.net_istio.filename
+#     host                     = module.aks_project_aks_cluster.kube_admin_config[0].host
+#     client_key               = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
+#     client_cert              = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
+#     ca_cert                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
+#   }
+#   depends_on = [
+#     module.aks_project_download_knative_manifests,
+#     module.aks_project_aks_cluster_helm_deployment
+#   ]
+# }
 
 # Create GW Routes
 module "aks_project_k8s_istio_gw_routes" {

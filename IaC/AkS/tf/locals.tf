@@ -1,9 +1,9 @@
 locals {
   # to be removed once the deployment is moved to a pipeline
-  knativeDomain      = "knative.${var.zone}"
-  vault_dir_file     = "${path.module}/vault/vault.yml"
-  kube_config_path   = "${path.module}/${var.kubeConfigFilename}"
-  decoded_vault_yaml = yamldecode(module.aks_project_ansible_vault.yaml)
+  knativeDomain         = "knative.${var.zone}"
+  vault_dir_file        = "${path.module}/vault/vault.yml"
+  kubeConfigDestination = "${path.module}/${var.kubeConfigFilename}"
+  decoded_vault_yaml    = yamldecode(module.aks_project_ansible_vault.yaml)
 
   cloudFlareTypeDnsRecord = {
     prime = {
@@ -186,6 +186,36 @@ locals {
     }
   ]
 
+  azure_csi_driver = {
+    wait             = true
+    wait_for_jobs    = false
+    create_namespace = false
+    version          = "1.36.0"
+    namespace        = var.kube_namespace
+    name             = "azuredisk-csi-driver"
+    chart            = "azuredisk-csi-driver"
+    repository       = "https://raw.githubusercontent.com/kubernetes-sigs/azuredisk-csi-driver/master/charts"
+    set = [
+      {
+        name  = "node.cloudConfigSecretName"
+        value = var.cloudConfigSecretName
+      },
+      {
+        name  = "node.cloudConfigSecretNamesapce"
+        value = var.kube_namespace
+      },
+      {
+        name  = "controller.cloudConfigSecretName"
+        value = var.cloudConfigSecretName
+      },
+      {
+        name  = "controller.cloudConfigSecretNamespace"
+        value = var.kube_namespace
+      }
+    ]
+    values = []
+  }
+
   helm_deployment_dependencies = {
     alloy = {
       wait             = true
@@ -213,7 +243,7 @@ locals {
       wait             = true
       create_namespace = true
       wait_for_jobs    = false
-      version          = "9.4.2"
+      version          = "10.20.0"
       name             = "argo-cd"
       chart            = "argo-cd"
       namespace        = var.argoCdNamespace
@@ -233,7 +263,7 @@ locals {
       wait             = true
       wait_for_jobs    = false
       create_namespace = false
-      version          = "1.19.2"
+      version          = "1.20.5"
       name             = "cert-manager"
       chart            = "cert-manager"
       namespace        = var.certManagerNamespace
@@ -254,7 +284,7 @@ locals {
       wait             = true
       create_namespace = false
       wait_for_jobs    = false
-      version          = "1.20.0"
+      version          = "1.24.0"
       name             = "external-dns"
       chart            = "external-dns"
       namespace        = var.certManagerNamespace
@@ -277,14 +307,45 @@ locals {
       name             = "grafana"
       chart            = "grafana"
       namespace        = var.monitoring_namespace
-      repository       = var.monitoringHelmChartUrl
+      repository       = var.grafanaCommunityHelmChartUrl
       set              = []
       values = [
         templatefile("${path.module}/helmGrafanaValues/values.yaml.tpl", {
           namespace     = var.monitoring_namespace
           adminPassword = local.decoded_vault_yaml.monitoring.grafana.adminPassword
+          tempoUrl      = "http://tempo.${var.monitoring_namespace}.svc.cluster.local:3200"
           lokiUrl       = "http://loki-gateway.${var.monitoring_namespace}.svc.cluster.local:80"
           prometheusUrl = "http://prometheus-server.${var.monitoring_namespace}.svc.cluster.local:80"
+        })
+      ]
+    },
+    kubescape = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = true
+      wait_for_jobs    = false
+      version          = "1.42.0"
+      name             = "kubescape-operator"
+      chart            = "kubescape-operator"
+      namespace        = var.kubescapeNamespace
+      repository       = "https://kubescape.github.io/helm-charts/"
+      set = [
+        {
+          name  = "clusterName"
+          value = "kubectl config current-context --kubeconfig ${local.kubeConfigDestination}"
+        }
+      ]
+      values = [
+        templatefile("${path.module}/helmKubescapeValues/values.yaml.tpl", {
+          installDefault       = true
+          maxLearningPeriod    = "10m"
+          continuousScan       = "enable"
+          runtimeDetection     = "enable"
+          configurationScan    = "enable"
+          vulnerabilityScan    = "enable"
+          networkPolicyService = "enable"
+          clusterName          = "custom-azure-k8s"
+          storageClass         = var.managedDisks["kubescape-storage"].storage_class_name
         })
       ]
     },
@@ -294,12 +355,13 @@ locals {
       wait_for_jobs    = false
       name             = "loki"
       chart            = "loki"
-      version          = "6.53.0"
+      version          = "21.6.4"
       namespace        = var.monitoring_namespace
-      repository       = var.monitoringHelmChartUrl
+      repository       = var.grafanaCommunityHelmChartUrl
       set              = []
       values = [
         templatefile("${path.module}/helmLokiValues/values.yaml.tpl", {
+          replicas                          = var.lokiNumberOfReplicas
           REQUEST_TIMEOUT                   = "10s"
           STORAGE_ACCOUNT_NAME              = module.aks_project_storage_account.name
           STORAGE_ACCOUNT_KEY               = module.aks_project_storage_account.primary_access_key
@@ -316,10 +378,10 @@ locals {
       create_namespace = true
       wait_for_jobs    = false
       chart            = "base"
-      version          = "1.28.3"
+      version          = "1.32.0"
       name             = "istio-base"
       namespace        = var.istio_namespace
-      repository       = "https://istio-release.storage.googleapis.com/charts"
+      repository       = var.istioHelmChartUrl
       set = [
         {
           name  = "defaultRevision"
@@ -333,10 +395,10 @@ locals {
       create_namespace = true
       wait_for_jobs    = false
       chart            = "cni"
-      version          = "1.28.3"
+      version          = "1.32.0"
       name             = "istio-cni"
       namespace        = var.istio_namespace
-      repository       = "https://istio-release.storage.googleapis.com/charts"
+      repository       = var.istioHelmChartUrl
       set              = []
       values           = []
     },
@@ -345,10 +407,10 @@ locals {
       create_namespace = true
       wait_for_jobs    = true
       chart            = "istiod"
-      version          = "1.28.3"
+      version          = "1.32.0"
       name             = "istio-discovery"
       namespace        = var.istio_namespace
-      repository       = "https://istio-release.storage.googleapis.com/charts"
+      repository       = var.istioHelmChartUrl
       set = [
         {
           name  = "meshConfig.accessLogFile"
@@ -361,7 +423,7 @@ locals {
       wait             = true
       create_namespace = true
       wait_for_jobs    = false
-      version          = "28.9.1"
+      version          = "31.0.0"
       name             = "prometheus"
       chart            = "prometheus"
       namespace        = var.monitoring_namespace
@@ -375,10 +437,10 @@ locals {
       wait             = true
       create_namespace = false
       wait_for_jobs    = false
-      version          = "10.0.8"
+      version          = "10.0.81"
       chart            = "reflector"
       name             = "emberstack"
-      namespace        = "kube-system"
+      namespace        = var.kube_namespace
       repository       = "https://emberstack.github.io/helm-charts"
       set              = []
       values           = []
@@ -401,11 +463,11 @@ locals {
       recreate_pods    = true
       create_namespace = false
       wait_for_jobs    = false
-      version          = "1.61.3"
+      version          = "3.2.1"
       name             = "tempo-distributed"
       chart            = "tempo-distributed"
       namespace        = var.monitoring_namespace
-      repository       = var.monitoringHelmChartUrl
+      repository       = var.grafanaCommunityHelmChartUrl
       set              = []
       values = [
         templatefile("${path.module}/helmGrafanaTempoValues/values.yaml.tpl", {
@@ -416,16 +478,34 @@ locals {
         })
       ]
     }
+    vulture = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      version          = "0.16.0"
+      name             = "tempo-vulture"
+      chart            = "tempo-vulture"
+      namespace        = var.monitoring_namespace
+      repository       = var.grafanaCommunityHelmChartUrl
+      set              = []
+      values = [
+        templatefile("${path.module}/helmGrafanaVultureValues/values.yaml.tpl", {
+          tempoEndPointPush  = "http://tempo.${var.monitoring_namespace}.svc.cluster.local:4317"
+          tempoEndPointQuery = "http://tempo.${var.monitoring_namespace}.svc.cluster.local:3200"
+        })
+      ]
+    }
   }
 
   helm_deployment = {
     istio-gateway = {
       wait_for_jobs = true
-      version       = "1.28.3"
+      version       = "1.32.0"
       chart         = "gateway"
       namespace     = var.istio_namespace
       name          = "istio-ingressgateway"
-      repository    = "https://istio-release.storage.googleapis.com/charts"
+      repository    = var.istioHelmChartUrl
       set = [
         {
           name  = "replicaCount"
@@ -439,35 +519,6 @@ locals {
       values = [
         templatefile("${path.module}/helmIngressIstioGatewayValues/values.yaml.tpl", {
           zone = var.zone
-        })
-      ]
-    },
-    opentelemetry-collector = {
-      wait_for_jobs = true
-      version       = "0.145.0"
-      name          = "opentelemetry-collector"
-      chart         = "opentelemetry-collector"
-      namespace     = var.monitoring_namespace
-      repository    = "https://open-telemetry.github.io/opentelemetry-helm-charts"
-      set           = []
-      values = [
-        templatefile("${path.module}/helmOpenTelemetryCollectorValues/values.yaml.tpl", {
-          mode = "daemonset"
-        })
-      ]
-    },
-    opentelemetry-operator = {
-      wait_for_jobs = true
-      version       = "0.105.1"
-      name          = "opentelemetry-operator"
-      chart         = "opentelemetry-operator"
-      namespace     = var.monitoring_namespace
-      repository    = "https://open-telemetry.github.io/opentelemetry-helm-charts"
-      set           = []
-      values = [
-        templatefile("${path.module}/helmOpenTelemetryOperatorValues/values.yaml.tpl", {
-          certManagerIssuerRefKind = "Issuer"
-          certManagerIssuerRefName = var.issuer_name
         })
       ]
     },
@@ -509,44 +560,101 @@ locals {
     # }
   }
 
+  self-hosted-ai = {
+    headlamp = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      version          = "0.46.0"
+      name             = "headlamp"
+      chart            = "headlamp"
+      namespace        = var.kube_namespace
+      repository       = "https://kubernetes-sigs.github.io/headlamp/"
+      set              = []
+      values = [
+        templatefile("${path.module}/helmHeadlampValues/values.yaml.tpl", {
+          replicaCount = var.headlampReplicaCount
+        })
+      ]
+    },
+    ollama = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      chart            = "ollama"
+      name             = "ollama"
+      version          = "1.96.0"
+      namespace        = var.openWebuiNamespace
+      repository       = "https://helm.otwld.com/"
+      set              = []
+      values = [
+        templatefile("${path.module}/helmOllamaValues/values.yaml.tpl", {
+          numberOfReplicas            = var.ollamaNumberOfReplicas
+          ollamaStorageClass          = var.managedDisks["ollama"].storage_class_name
+          ollamaVolumeName            = var.managedDisks["ollama"].persistent_volume_name
+          ollamaPersistentVolumeClaim = var.managedDisks["ollama"].persistent_volume_claim
+        })
+      ]
+    },
+    open-webui = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = false
+      wait_for_jobs    = false
+      version          = "18.5.0"
+      chart            = "open-webui"
+      name             = "open-webui"
+      namespace        = var.openWebuiNamespace
+      repository       = "https://helm.openwebui.com/"
+      set              = []
+      values = [
+        templatefile("${path.module}/helmOpenWebUiValues/values.yaml.tpl", {
+          openWebuiNamespace = var.openWebuiNamespace
+        })
+      ]
+    }
+  }
+
   istioGateway = {
     argoCdGateway = {
       yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
         labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/component" = "argoCD"
           "app.kubernetes.io/name"      = "argoCdGateway"
           "app.kubernetes.io/instance"  = "argo-cd-terraform"
+          "app.kubernetes.io/version"   = var.kubernetes_version
         }
-        gatewayName      = "istio-ingressgateway-argo-cd"
-        gatewayNamespace = var.argoCdNamespace
-        gatewaySelector  = "ingressgateway"
         gatewayTlsMode   = "SIMPLE"
-        secretName       = "argo-cd-${var.secret_key_ref}"
+        gatewaySelector  = "ingressgateway"
+        gatewayNamespace = var.argoCdNamespace
         hosts            = ["argo-cd.${var.zone}"]
+        gatewayName      = "istio-ingressgateway-argo-cd"
+        secretName       = "argo-cd-${var.secret_key_ref}"
       })
     },
     argoCdCertificate = {
       yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
         labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/component" = "argoCD"
           "app.kubernetes.io/instance"  = "argo-cd-terraform"
           "app.kubernetes.io/name"      = "argoCdCertificate"
+          "app.kubernetes.io/version"   = var.kubernetes_version
         }
-        secretName               = "argo-cd-${var.secret_key_ref}"
-        certificateNamespace     = var.istio_namespace
         certificateIssuerRefName = var.issuer_name
+        certificateNamespace     = var.istio_namespace
         commonName               = "argo-cd.${var.zone}"
         hosts                    = ["argo-cd.${var.zone}"]
+        secretName               = "argo-cd-${var.secret_key_ref}"
       })
     },
     argoCdVirtualService = {
       yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
         labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/component" = "argoCD"
           "app.kubernetes.io/instance"  = "argo-cd-terraform"
+          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/name"      = "argoCdVirtualService"
         }
         virtualServiceName                           = "istio-virtualservice-argo-cd"
@@ -561,26 +669,26 @@ locals {
     grafanaGateway = {
       yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
         labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/component" = "grafana"
           "app.kubernetes.io/name"      = "grafanaGateway"
           "app.kubernetes.io/instance"  = "grafana-terraform"
+          "app.kubernetes.io/version"   = var.kubernetes_version
         }
-        gatewayName      = "istio-ingressgateway-grafana"
-        gatewayNamespace = var.monitoring_namespace
-        gatewaySelector  = "ingressgateway"
         gatewayTlsMode   = "SIMPLE "
-        secretName       = "grafana-${var.secret_key_ref}"
+        gatewaySelector  = "ingressgateway"
         hosts            = ["grafana.${var.zone}"]
+        gatewayNamespace = var.monitoring_namespace
+        gatewayName      = "istio-ingressgateway-grafana"
+        secretName       = "grafana-${var.secret_key_ref}"
       })
     },
     grafanaCertificate = {
       yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
         labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/component" = "grafana"
           "app.kubernetes.io/instance"  = "grafana-terraform"
           "app.kubernetes.io/name"      = "grafanaCertificate"
+          "app.kubernetes.io/version"   = var.kubernetes_version
         }
         secretName               = "grafana-${var.secret_key_ref}"
         certificateNamespace     = var.istio_namespace
@@ -592,9 +700,9 @@ locals {
     grafanaVirtualService = {
       yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
         labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/component" = "grafana"
           "app.kubernetes.io/instance"  = "grafana-terraform"
+          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/name"      = "grafanaVirtualService"
         }
         virtualServiceName                           = "istio-virtualservice-grafana"
@@ -657,9 +765,9 @@ locals {
     prometheusGateway = {
       yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
         labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/component" = "prometheus"
           "app.kubernetes.io/name"      = "prometheusGateway"
+          "app.kubernetes.io/version"   = var.kubernetes_version
           "app.kubernetes.io/instance"  = "prometheus-terraform"
         }
         gatewayNamespace = var.monitoring_namespace

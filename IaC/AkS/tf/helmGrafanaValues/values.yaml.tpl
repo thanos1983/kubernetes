@@ -15,10 +15,6 @@ datasources:
         access: proxy
         isDefault: true
         editable: false
-        # basicAuth: true
-        # basicAuthUser: "prometheus"
-        # secureJsonData:
-        #  basicAuthPassword: "${adminPassword}"
         jsonData:
           authType: default
           tlsAuth: false
@@ -29,12 +25,20 @@ datasources:
         url: ${lokiUrl}
         access: proxy
         isDefault: false
-        editable: true
-        # basicAuth: true
-        # basicAuthUser: "loki"
-        # secureJsonData:
-        #  basicAuthPassword: "${adminPassword}"
+        editable: false
         jsonData:
+          authType: default
+          tlsAuth: false
+          tlsAuthWithCACert: false
+          tlsSkipVerify: false
+      - name: Tempo
+        type: tempo
+        url: ${tempoUrl}
+        access: proxy
+        isDefault: false
+        editable: false
+        jsonData:
+          httpMethod: GET
           authType: default
           tlsAuth: false
           tlsAuthWithCACert: false
@@ -52,14 +56,6 @@ dashboardProviders:
         editable: true
         options:
           path: /var/lib/grafana/dashboards/istio
-      - name: 'cloudflare'
-        orgId: 1
-        folder: 'default'
-        type: file
-        disableDeletion: false
-        editable: true
-        options:
-          path: /var/lib/grafana/dashboards/cloudflare
       - name: 'prometheus'
         orgId: 1
         folder: 'default'
@@ -76,12 +72,6 @@ dashboards:
       revision: 225
       datasource: Prometheus
       # https://grafana.com/grafana/dashboards/7639-istio-mesh-dashboard/
-  cloudflare:
-    imported-dashboard-name:
-      gnetId: 13133
-      revision: 3
-      datasource: Prometheus
-      # https://grafana.com/grafana/dashboards/13133-cloudflare-zone-analytics/
   prometheus:
     imported-dashboard-name:
       gnetId: 315

@@ -24,14 +24,17 @@ tempo:
 storage:
   trace:
     backend: azure
-    blocklist_poll_tenant_index_builders: 1
-    blocklist_poll_jitter_ms: 500
     azure:
       container_name: ${tempoContainerName}
       storage_account_name: ${storageAccountName}
       storage_account_key: ${STORAGE_ACCOUNT_ACCESS_KEY}
 
 distributor:
+  config:
+    log_received_spans:
+      enabled: true
+    log_discarded_spans:
+      enabled: true
   extraArgs:
     - "-config.expand-env=true"
   extraEnv:
@@ -97,8 +100,3 @@ traces:
       enabled: true
     grpc:
       enabled: true
-
-persistence:
-  enabled: true
-  storageClassName: ${tempostorageClassName}
-  size: 10Gi

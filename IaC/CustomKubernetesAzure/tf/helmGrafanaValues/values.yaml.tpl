@@ -36,7 +36,7 @@ datasources:
         url: ${tempoUrl}
         access: proxy
         isDefault: false
-        editable: true
+        editable: false
         jsonData:
           httpMethod: GET
           authType: default
@@ -64,14 +64,6 @@ dashboardProviders:
         editable: true
         options:
           path: /var/lib/grafana/dashboards/prometheus
-      - name: 'crio'
-        orgId: 1
-        folder: 'default'
-        type: file
-        disableDeletion: true
-        editable: true
-        options:
-          path: /var/lib/grafana/dashboards/crio
 
 dashboards:
   istio:
@@ -86,10 +78,6 @@ dashboards:
       revision: 3
       datasource: Prometheus
       # https://grafana.com/grafana/dashboards/315-kubernetes-cluster-monitoring-via-prometheus/
-  crio:
-    custom-dashboard:
-      datasource: Prometheus
-      file: ./dashboard.json
 
 persistence:
   type: pvc

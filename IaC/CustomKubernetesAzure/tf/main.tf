@@ -288,9 +288,11 @@ data "remote_file" "kube_config" {
 
 # Store locally kube config file
 module "project_k8s_local_sensitive_file_kube_config" {
-  source   = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalSensitiveFile"
-  content  = data.remote_file.kube_config.content
-  filename = local.kubeConfigDestination
+  source               = "git@github.com:thanos1983/terraform//TerraformSharedModules/modules/LocalSensitiveFile"
+  file_permission      = var.file_permission
+  directory_permission = var.directory_permission
+  filename             = local.kubeConfigDestination
+  content              = data.remote_file.kube_config.content
 }
 
 # Create Bootstrap Token

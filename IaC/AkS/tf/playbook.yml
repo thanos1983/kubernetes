@@ -12,3 +12,5 @@
       tags: [ namespace ]
     - role: k8sIssuer
       tags: [ k8sIssuer ]
+    - role: IstioGWRoutes
+      tags: [ IstioGWRoutes ]
