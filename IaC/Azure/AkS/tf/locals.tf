@@ -562,10 +562,9 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmOllamaValues/values.yaml.tpl", {
-          numberOfReplicas            = var.ollamaNumberOfReplicas
-          ollamaStorageClass          = var.managedDisks["ollama"].storage_class_name
-          ollamaVolumeName            = var.managedDisks["ollama"].persistent_volume_name
-          ollamaPersistentVolumeClaim = var.managedDisks["ollama"].persistent_volume_claim
+          size             = "10Gi"
+          storageClass     = "default"
+          numberOfReplicas = var.ollamaNumberOfReplicas
         })
       ]
     },
@@ -582,7 +581,9 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmOpenWebUiValues/values.yaml.tpl", {
-          openWebuiNamespace = var.openWebuiNamespace
+          size         = "10Gi"
+          storageClass = "default"
+          ollamaUrls   = "http://ollama.${var.openWebuiNamespace}.svc.cluster.local:11434"
         })
       ]
     }

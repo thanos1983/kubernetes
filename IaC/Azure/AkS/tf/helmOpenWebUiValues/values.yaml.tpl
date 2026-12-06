@@ -2,11 +2,11 @@ ollama:
   enabled: false
 
 ollamaUrls:
-  - "http://ollama.${openWebuiNamespace}.svc.cluster.local:11434"
+  - "${ollamaUrls}"
 
 persistence:
   enabled: true
-  storageClass: "default"
-  size: 10Gi
+  storageClass: "${storageClass}"
+  size: "${size}"
   accessModes:
     - ReadWriteOnce

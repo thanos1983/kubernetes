@@ -434,27 +434,6 @@ locals {
     #    })
     #  ]
     # },
-    cert-manager = {
-      wait             = true
-      wait_for_jobs    = true
-      create_namespace = false
-      version          = "1.20.5"
-      name             = "cert-manager"
-      chart            = "cert-manager"
-      namespace        = var.certManagerNamespace
-      repository       = "https://charts.jetstack.io"
-      set = [
-        {
-          name  = "crds.enabled"
-          value = true
-        },
-        {
-          name  = "prometheus.enabled"
-          value = true
-        }
-      ]
-      values = []
-    },
     cilium = {
       wait             = true
       wait_for_jobs    = true
@@ -698,48 +677,6 @@ locals {
         volumeBindingMode    = "Immediate"
         allowVolumeExpansion = false
       }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["ollama"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["ollama"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["ollama"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["ollama"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["ollama"].persistent_volume_claim
-          namespace = var.openWebuiNamespace
-        }
-        spec = {
-          storageClassName = var.managedDisks["ollama"].storage_class_name
-          volumeName       = var.managedDisks["ollama"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["ollama"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
     },
     openwebui = {
       storageClass = {
@@ -754,55 +691,6 @@ locals {
         volumeBindingMode    = "Immediate"
         allowVolumeExpansion = false
       }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["openwebui"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["openwebui"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["openwebui"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["openwebui"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["openwebui"].persistent_volume_claim
-          namespace = var.openWebuiNamespace
-          labels = {
-            "app.kubernetes.io/managed-by" = "Helm"
-          }
-          annotations = {
-            "meta.helm.sh/release-name"      = "open-webui"
-            "meta.helm.sh/release-namespace" = var.openWebuiNamespace
-          }
-        }
-        spec = {
-          storageClassName = var.managedDisks["openwebui"].storage_class_name
-          volumeName       = var.managedDisks["openwebui"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["openwebui"].disk_size_gb}Gi"
-            }
-          }
-        }
-      }
     },
     openwebuiPipelines = {
       storageClass = {
@@ -816,55 +704,6 @@ locals {
         reclaimPolicy        = "Retain"
         volumeBindingMode    = "Immediate"
         allowVolumeExpansion = false
-      }
-      persistentVolume = {
-        metadata = {
-          name = var.managedDisks["openwebui-pipelines"].persistent_volume_name
-        }
-        spec = {
-          capacity = {
-            storage = "${var.managedDisks["openwebui-pipelines"].disk_size_gb}Gi"
-          }
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          persistentVolumeReclaimPolicy = "Retain"
-          storageClassName              = var.managedDisks["openwebui-pipelines"].storage_class_name
-          csi = {
-            driver       = var.storageClassProvisioner
-            readOnly     = false
-            volumeHandle = module.project_azure_disks["openwebui-pipelines"].id
-            volumeAttributes = {
-              cachingMode = "ReadOnly"
-              fsType      = "ext4"
-            }
-          }
-        }
-      }
-      persistentVolumeClaim = {
-        metadata = {
-          name      = var.managedDisks["openwebui-pipelines"].persistent_volume_claim
-          namespace = var.openWebuiNamespace
-          labels = {
-            "app.kubernetes.io/managed-by" = "Helm"
-          }
-          annotations = {
-            "meta.helm.sh/release-name"      = "open-webui"
-            "meta.helm.sh/release-namespace" = var.openWebuiNamespace
-          }
-        }
-        spec = {
-          storageClassName = var.managedDisks["openwebui-pipelines"].storage_class_name
-          volumeName       = var.managedDisks["openwebui-pipelines"].persistent_volume_name
-          accessModes = [
-            "ReadWriteOnce"
-          ]
-          resources = {
-            requests = {
-              storage = "${var.managedDisks["openwebui-pipelines"].disk_size_gb}Gi"
-            }
-          }
-        }
       }
     },
     tempoStorage = {
@@ -1089,6 +928,28 @@ locals {
         file("${path.module}/argoCDValues/values.yaml")
       ]
     },
+    cert-manager = {
+      wait             = true
+      wait_for_jobs    = true
+      recreate_pods    = true
+      create_namespace = false
+      version          = "1.20.5"
+      name             = "cert-manager"
+      chart            = "cert-manager"
+      namespace        = var.certManagerNamespace
+      repository       = "https://charts.jetstack.io"
+      set = [
+        {
+          name  = "crds.enabled"
+          value = true
+        },
+        {
+          name  = "prometheus.enabled"
+          value = true
+        }
+      ]
+      values = []
+    },
     external-dns = {
       wait             = true
       recreate_pods    = true
@@ -1135,36 +996,6 @@ locals {
             "app.kubernetes.io/name"     = "grafana"
             "app.kubernetes.io/instance" = "grafana"
           }
-        })
-      ]
-    },
-    kubescape = {
-      wait             = true
-      recreate_pods    = true
-      create_namespace = true
-      wait_for_jobs    = false
-      version          = "1.42.0"
-      name             = "kubescape-operator"
-      chart            = "kubescape-operator"
-      namespace        = var.kubescapeNamespace
-      repository       = "https://kubescape.github.io/helm-charts/"
-      set = [
-        {
-          name  = "clusterName"
-          value = "kubectl config current-context --kubeconfig ${local.kubeConfigDestination}"
-        }
-      ]
-      values = [
-        templatefile("${path.module}/helmKubescapeValues/values.yaml.tpl", {
-          installDefault       = true
-          maxLearningPeriod    = "10m"
-          continuousScan       = "enable"
-          runtimeDetection     = "enable"
-          configurationScan    = "enable"
-          vulnerabilityScan    = "enable"
-          networkPolicyService = "enable"
-          clusterName          = "custom-azure-k8s"
-          storageClass         = var.managedDisks["kubescape-storage"].storage_class_name
         })
       ]
     },
@@ -1289,6 +1120,39 @@ locals {
     }
   }
 
+  helm_security = {
+    kubescape = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = true
+      wait_for_jobs    = false
+      version          = "1.42.0"
+      name             = "kubescape-operator"
+      chart            = "kubescape-operator"
+      namespace        = var.kubescapeNamespace
+      repository       = "https://kubescape.github.io/helm-charts/"
+      set = [
+        {
+          name  = "clusterName"
+          value = "kubectl config current-context --kubeconfig ${local.kubeConfigDestination}"
+        }
+      ]
+      values = [
+        templatefile("${path.module}/helmKubescapeValues/values.yaml.tpl", {
+          installDefault       = true
+          maxLearningPeriod    = "10m"
+          continuousScan       = "enable"
+          runtimeDetection     = "enable"
+          configurationScan    = "enable"
+          vulnerabilityScan    = "enable"
+          networkPolicyService = "enable"
+          clusterName          = "custom-azure-k8s"
+          storageClass         = var.managedDisks["kubescape-storage"].storage_class_name
+        })
+      ]
+    }
+  }
+
   self-hosted-ai = {
     headlamp = {
       wait             = true
@@ -1320,10 +1184,9 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmOllamaValues/values.yaml.tpl", {
-          numberOfReplicas            = var.ollamaNumberOfReplicas
-          ollamaStorageClass          = var.managedDisks["ollama"].storage_class_name
-          ollamaVolumeName            = var.managedDisks["ollama"].persistent_volume_name
-          ollamaPersistentVolumeClaim = var.managedDisks["ollama"].persistent_volume_claim
+          numberOfReplicas   = var.ollamaNumberOfReplicas
+          size               = var.managedDisks["ollama"].disk_size_gb
+          ollamaStorageClass = var.managedDisks["ollama"].storage_class_name
         })
       ]
     },
@@ -1340,7 +1203,11 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmOpenWebUiValues/values.yaml.tpl", {
-          openWebuiNamespace = var.openWebuiNamespace
+          size                           = var.managedDisks["openwebui"].disk_size_gb
+          openWebUistorageClass          = var.managedDisks["openwebui"].storage_class_name
+          pipelineSize                   = var.managedDisks["openwebui-pipelines"].disk_size_gb
+          openWebUiPipelinesstorageClass = var.managedDisks["openwebui-pipelines"].storage_class_name
+          ollamaUrls                     = "http://ollama.${var.openWebuiNamespace}.svc.cluster.local:11434"
         })
       ]
     }

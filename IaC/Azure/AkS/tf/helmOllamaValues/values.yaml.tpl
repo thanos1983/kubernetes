@@ -42,6 +42,7 @@ ollama:
 
 persistentVolume:
   enabled: true
-  volumeName: ${ollamaVolumeName}
-  storageClass: ${ollamaStorageClass}
-  existingClaim: ${ollamaPersistentVolumeClaim}
+  storageClass: "${storageClass}"
+  size: "${size}"
+  accessModes:
+    - ReadWriteOnce
