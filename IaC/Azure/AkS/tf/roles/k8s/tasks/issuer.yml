@@ -25,7 +25,8 @@
               selector:
                 dnsZones:
                   - "{{ domain }}"
-    kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
+    host: "{{ host }}"
+    ca_cert: "{{ cert.ca_cert.dest }}"
+    client_key: "{{ cert.client_key.dest }}"
+    client_cert: "{{ cert.client_cert.dest }}"
   loop: "{{ lookup('ansible.builtin.dict', certManager) }}"
-  connection: local
-  delegate_to: localhost

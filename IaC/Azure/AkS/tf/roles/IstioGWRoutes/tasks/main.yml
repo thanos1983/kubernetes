@@ -1,6 +1,6 @@
 ---
 # tasks file for IaC/k8s/tf/roles/IstioGWRoutes
-- name: Create Cert Files, Namespaces and always delete Cert Files
+- name: Create Cert Files, Gateway, VirtualService, Certificate and always delete Cert Files
   block:
     - name: Create Cert Files
       ansible.builtin.include_role:
