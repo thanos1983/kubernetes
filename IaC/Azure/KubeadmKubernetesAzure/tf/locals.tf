@@ -984,7 +984,6 @@ locals {
       values = [
         templatefile("${path.module}/helmGrafanaValues/values.yaml.tpl", {
           namespace        = var.monitoringNamespace
-          defaultRegion    = module.project_resource_group.location
           adminPassword    = local.decoded_vault_yaml.monitoring.grafana.adminPassword
           storageClassName = local.persistentStorage.grafana.storageClass.metadata.name
           tempoUrl         = "http://tempo.${var.monitoringNamespace}.svc.cluster.local:3200"
@@ -992,10 +991,6 @@ locals {
           lokiUrl          = "http://loki-gateway.${var.monitoringNamespace}.svc.cluster.local:80"
           size             = local.persistentStorage.grafana.persistentVolume.spec.capacity.storage
           prometheusUrl    = "http://prometheus-server.${var.monitoringNamespace}.svc.cluster.local:80"
-          config_labels = {
-            "app.kubernetes.io/name"     = "grafana"
-            "app.kubernetes.io/instance" = "grafana"
-          }
         })
       ]
     },

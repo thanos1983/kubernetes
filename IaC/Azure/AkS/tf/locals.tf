@@ -274,8 +274,8 @@ locals {
       wait             = false
       wait_for_jobs    = false
       version          = "10.5.15"
-      name             = "grafana"
       chart            = "grafana"
+      name             = "grafana-community"
       namespace        = var.monitoring_namespace
       repository       = var.grafanaCommunityHelmChartUrl
       set              = []

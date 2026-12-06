@@ -87,9 +87,5 @@ persistence:
   accessModes:
     - ReadWriteOnce
   size: ${size}
-  selectorLabels:
-%{ for config_label_key, config_label_value in config_labels ~}
-     ${config_label_key}: ${config_label_value}
-%{ endfor ~}
   finalizers:
     - kubernetes.io/pvc-protection
