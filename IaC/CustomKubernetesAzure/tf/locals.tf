@@ -944,6 +944,23 @@ locals {
         allowVolumeExpansion = false
       }
     }
+    lokiStorage = {
+      storageClass = {
+        metadata = {
+          name = var.managedDisks["loki-storage"].storage_class_name
+          annotations = {
+            "storageclass.kubernetes.io/is-default-class" = "true"
+          }
+        }
+        provisioner = var.storageClassProvisioner
+        parameters = {
+          skuName = var.managedDisks["loki-storage"].storage_account_type
+        }
+        reclaimPolicy        = "Retain"
+        volumeBindingMode    = "Immediate"
+        allowVolumeExpansion = false
+      }
+    }
   }
 
   istio = {

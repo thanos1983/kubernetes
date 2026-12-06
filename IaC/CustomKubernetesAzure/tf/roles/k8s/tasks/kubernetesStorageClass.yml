@@ -10,6 +10,10 @@
       apiVersion: storage.k8s.io/v1
       metadata:
         name: "{{ item.value.storageClass.metadata.name }}"
+        labels:
+          "{{ item.value.storageClass.metadata.labels | default({}) }}"
+        annotations:
+          "{{ item.value.storageClass.metadata.annotations | default({}) }}"
       provisioner: "{{ item.value.storageClass.provisioner }}"
       reclaimPolicy: "{{ item.value.storageClass.reclaimPolicy | default('Delete') }}"
       volumeBindingMode: "{{ item.value.storageClass.volumeBindingMode | default('Immediate') }}"

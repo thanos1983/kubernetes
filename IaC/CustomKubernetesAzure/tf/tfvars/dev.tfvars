@@ -1,4 +1,4 @@
-location                           = "North Europe" # "Sweden Central"
+location                           = "North Europe"
 environment                        = "dev"
 resource_group_name                = "dev_k8s_kubeadm"
 ingressReplicaCount                = 2
@@ -80,5 +80,14 @@ managedDisks = {
     persistent_volume_name  = "kubescape-storage"
     persistent_volume_claim = "kubescape-storage"
     storage_class_name      = "azuredisk-kubescape"
+  }
+  disk-storage = {
+    disk_size_gb            = "10"
+    name                    = "disk-storage"
+    create_option           = "Empty"
+    storage_account_type    = "Standard_LRS"
+    persistent_volume_name  = "disk-storage"
+    persistent_volume_claim = "disk-storage"
+    storage_class_name      = "azuredisk-default"
   }
 }
