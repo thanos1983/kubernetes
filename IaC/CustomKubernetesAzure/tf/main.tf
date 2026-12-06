@@ -359,9 +359,9 @@ resource "terraform_data" "worker_nodes" {
 # Creating Prerequisites for Azure Disk CSI driver
 module "project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  tags       = ["k8sPrerequisites"]
   playbook   = var.playbook
   replayable = var.replayable
+  tags       = ["k8sPrerequisites"]
   name       = module.project_main_nodes["master01"].public_ip_address
   extra_vars = {
     faasNamespace                = var.faasNamespace
@@ -440,8 +440,8 @@ module "project_k8s_cluster_helm_azure_disk_csi_deployment" {
 # Creating Kubernetes Persistent Storage Resources
 module "project_ansible_playbook_k8s_persistent_storage" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  tags       = ["k8sStorage"]
   playbook   = var.playbook
+  tags       = ["k8sStorage"]
   replayable = var.replayable
   name       = module.project_main_nodes["master01"].public_ip_address
   extra_vars = {
@@ -652,8 +652,8 @@ module "project_k8s_cluster_helm_open_webui_deployment" {
 # Create desired CertManager Issuer(s)
 module "project_k8s_ansible_playbook_cert_manager_issuer" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  tags       = ["k8sIssuer"]
   playbook   = var.playbook
+  tags       = ["k8sIssuer"]
   replayable = var.replayable
   name       = module.project_main_nodes["master01"].public_ip_address
   extra_vars = {
@@ -708,10 +708,10 @@ module "project_k8s_deploy_knative_operator_manifests" {
 # Create GW Routes
 # module "project_k8s_istio_gw_routes" {
 #   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-#   for_each   = local.istioGateway
-#   tags       = ["IstioGWRoutes"]
 #   playbook   = var.playbook
 #   replayable = var.replayable
+#   tags       = ["IstioGWRoutes"]
+#   for_each   = local.istioGateway
 #   name       = module.project_main_nodes["master01"].public_ip_address
 #   extra_vars = {
 #     hosts                                        = each.value.hosts

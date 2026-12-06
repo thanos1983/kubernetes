@@ -189,8 +189,8 @@ module "aks_project_create_namespaces" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
   for_each   = local.nameSpacesToCreate
   playbook   = var.playbook
-  replayable = var.replayable
   tags       = ["namespace"]
+  replayable = var.replayable
   name       = var.ansible_hostname
   extra_vars = {
     ansible_connection = var.ansible_connection
@@ -336,40 +336,40 @@ module "aks_project_download_knative_manifests" {
   directory_permission = var.directory_permission
 }
 
-# # Deploy Knative Operator Manifests
-# # module "aks_project_deploy_knative_operator_manifests" {
-# #   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-# #   playbook   = var.playbook
-# #   replayable = var.replayable
-# #   tags       = ["knative"]
-# #   name       = var.ansible_hostname
-# #   extra_vars = {
-# #     domain                   = local.knativeDomain
-# #     kubeConfigPath           = var.kubeConfigFilename
-# #     ansible_connection       = var.ansible_connection
-# #     knativeServingName       = var.knativeServingName
-# #     knativeEventingName      = var.knativeEventingName
-# #     knativeServingNamespace  = var.knativeServingNamespace
-# #     knativeEventingNamespace = var.knativeEventingNamespace
-# #     knativeOperatorSrc       = local.knative.operator.filename
-# #     knativeNetIstioSrc       = local.knative.net_istio.filename
-# #     host                     = module.aks_project_aks_cluster.kube_admin_config[0].host
-# #     client_key               = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
-# #     client_cert              = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
-# #     ca_cert                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
-# #   }
-# #   depends_on = [
-# #     module.aks_project_download_knative_manifests,
-# #     module.aks_project_aks_cluster_helm_deployment
-# #   ]
-# # }
-#
-# # Create GW Routes
-# # module "aks_project_k8s_istio_gw_routes" {
-# #   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
-# #   for_each  = local.istioGateway
-# #   yaml_body = each.value.yaml_body
-# #   depends_on = [
-# #     module.aks_project_aks_cluster_helm_deployment
-# #   ]
-# # }
+# Deploy Knative Operator Manifests
+module "aks_project_deploy_knative_operator_manifests" {
+  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+  tags       = ["knative"]
+  playbook   = var.playbook
+  replayable = var.replayable
+  name       = var.ansible_hostname
+  extra_vars = {
+    domain                   = local.knativeDomain
+    kubeConfigPath           = var.kubeConfigFilename
+    ansible_connection       = var.ansible_connection
+    knativeServingName       = var.knativeServingName
+    knativeEventingName      = var.knativeEventingName
+    knativeServingNamespace  = var.knativeServingNamespace
+    knativeEventingNamespace = var.knativeEventingNamespace
+    knativeOperatorSrc       = local.knative.operator.filename
+    knativeNetIstioSrc       = local.knative.net_istio.filename
+    host                     = module.aks_project_aks_cluster.kube_admin_config[0].host
+    client_key               = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
+    client_cert              = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
+    ca_cert                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
+  }
+  depends_on = [
+    module.aks_project_download_knative_manifests,
+    module.aks_project_aks_cluster_helm_deployment
+  ]
+}
+
+# Create GW Routes
+# module "aks_project_k8s_istio_gw_routes" {
+#   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
+#   for_each  = local.istioGateway
+#   yaml_body = each.value.yaml_body
+#   depends_on = [
+#     module.aks_project_aks_cluster_helm_deployment
+#   ]
+# }
