@@ -1,2 +1,2 @@
 # kubernetes
-Deploying Kubernetes through IaC
+Deploying Kubernetes through IaC on different variety of types. 

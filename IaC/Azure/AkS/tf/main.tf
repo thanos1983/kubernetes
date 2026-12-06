@@ -425,11 +425,11 @@ module "aks_project_deploy_knative_operator_manifests" {
 }
 
 # Create GW Routes
-# module "aks_project_istio_gw_routes" {
-#   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
-#   for_each  = local.istioGateway
-#   yaml_body = each.value.yaml_body
-#   depends_on = [
-#     module.aks_project_cluster_helm_deployment
-#   ]
-# }
+module "aks_project_istio_gw_routes" {
+  source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
+  for_each  = local.istioGateway
+  yaml_body = each.value.yaml_body
+  depends_on = [
+    module.aks_project_cluster_helm_open_webui_deployment
+  ]
+}

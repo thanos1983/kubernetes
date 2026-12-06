@@ -781,6 +781,150 @@ locals {
         hosts                                        = ["prometheus.${var.zone}"]
         virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-prometheus"]
       })
+    },
+    alloyGateway = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/component" = "alloy"
+          "app.kubernetes.io/name"      = "alloyGateway"
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/instance"  = "alloy-terraform"
+        }
+        gatewayNamespace = var.monitoring_namespace
+        gatewayName      = "istio-ingressgateway-alloy"
+        gatewaySelector  = "ingressgateway"
+        gatewayTlsMode   = "SIMPLE "
+        secretName       = "alloy-${var.secret_key_ref}"
+        hosts            = ["alloy.${var.zone}"]
+      })
+    },
+    alloyCertificate = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/component" = "alloy"
+          "app.kubernetes.io/instance"  = "alloy-terraform"
+          "app.kubernetes.io/name"      = "alloyCertificate"
+        }
+        secretName               = "alloy-${var.secret_key_ref}"
+        certificateNamespace     = var.istio_namespace
+        certificateIssuerRefName = var.issuer_name
+        commonName               = "alloy.${var.zone}"
+        hosts                    = ["alloy.${var.zone}"]
+      })
+    },
+    alloyVirtualService = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/component" = "alloy"
+          "app.kubernetes.io/instance"  = "alloy-terraform"
+          "app.kubernetes.io/name"      = "alloyVirtualService"
+        }
+        virtualServiceName                           = "istio-virtualservice-alloy"
+        virtualServiceNamespace                      = var.monitoring_namespace
+        virtualServiceHttpMatchUriPrefix             = "/"
+        virtualServiceHttpRouteDestinationHost       = "alloy.${var.monitoring_namespace}.svc.cluster.local"
+        virtualServiceHttpRouteDestinationPortNumber = 12345
+        hosts                                        = ["alloy.${var.zone}"]
+        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-alloy"]
+      })
+    },
+    headlampGateway = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/component" = "headlamp"
+          "app.kubernetes.io/name"      = "headlampGateway"
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/instance"  = "headlamp-terraform"
+        }
+        gatewayNamespace = var.monitoring_namespace
+        gatewayName      = "istio-ingressgateway-headlamp"
+        gatewaySelector  = "ingressgateway"
+        gatewayTlsMode   = "SIMPLE "
+        secretName       = "headlamp-${var.secret_key_ref}"
+        hosts            = ["headlamp.${var.zone}"]
+      })
+    },
+    headlampCertificate = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/component" = "headlamp"
+          "app.kubernetes.io/instance"  = "headlamp-terraform"
+          "app.kubernetes.io/name"      = "headlampCertificate"
+        }
+        secretName               = "headlamp-${var.secret_key_ref}"
+        certificateNamespace     = var.istio_namespace
+        certificateIssuerRefName = var.issuer_name
+        commonName               = "headlamp.${var.zone}"
+        hosts                    = ["headlamp.${var.zone}"]
+      })
+    },
+    headlampVirtualService = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/component" = "headlamp"
+          "app.kubernetes.io/instance"  = "headlamp-terraform"
+          "app.kubernetes.io/name"      = "headlampVirtualService"
+        }
+        virtualServiceName                           = "istio-virtualservice-headlamp"
+        virtualServiceNamespace                      = var.monitoring_namespace
+        virtualServiceHttpMatchUriPrefix             = "/"
+        virtualServiceHttpRouteDestinationHost       = "headlamp.${var.monitoring_namespace}.svc.cluster.local"
+        virtualServiceHttpRouteDestinationPortNumber = 80
+        hosts                                        = ["headlamp.${var.zone}"]
+        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-headlamp"]
+      })
+    },
+    openwebuiGateway = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/component" = "openwebui"
+          "app.kubernetes.io/name"      = "openwebuiGateway"
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/instance"  = "openwebui-terraform"
+        }
+        gatewayNamespace = var.monitoring_namespace
+        gatewayName      = "istio-ingressgateway-openwebui"
+        gatewaySelector  = "ingressgateway"
+        gatewayTlsMode   = "SIMPLE "
+        secretName       = "openwebui-${var.secret_key_ref}"
+        hosts            = ["openwebui.${var.zone}"]
+      })
+    },
+    openwebuiCertificate = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/component" = "openwebui"
+          "app.kubernetes.io/instance"  = "openwebui-terraform"
+          "app.kubernetes.io/name"      = "openwebuiCertificate"
+        }
+        secretName               = "openwebui-${var.secret_key_ref}"
+        certificateNamespace     = var.istio_namespace
+        certificateIssuerRefName = var.issuer_name
+        commonName               = "openwebui.${var.zone}"
+        hosts                    = ["openwebui.${var.zone}"]
+      })
+    },
+    openwebuiVirtualService = {
+      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
+        labels = {
+          "app.kubernetes.io/version"   = var.kubernetes_version
+          "app.kubernetes.io/component" = "openwebui"
+          "app.kubernetes.io/instance"  = "openwebui-terraform"
+          "app.kubernetes.io/name"      = "openwebuiVirtualService"
+        }
+        virtualServiceName                           = "istio-virtualservice-openwebui"
+        virtualServiceNamespace                      = var.monitoring_namespace
+        virtualServiceHttpMatchUriPrefix             = "/"
+        virtualServiceHttpRouteDestinationHost       = "openwebui.${var.monitoring_namespace}.svc.cluster.local"
+        virtualServiceHttpRouteDestinationPortNumber = 80
+        hosts                                        = ["openwebui.${var.zone}"]
+        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-openwebui"]
+      })
     }
   }
 
