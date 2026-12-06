@@ -229,7 +229,7 @@ module "aks_project_create_namespaces_roles_binding" {
 }
 
 # Create kubernetes secret for DNS vendor
-module "aks_project_cloudflare_k8s_dns_secret" {
+module "aks_project_cloudflare_dns_secret" {
   source = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
   metadata_block = {
     name      = var.cloudflare_secretKeyRef_name
@@ -244,7 +244,7 @@ module "aks_project_cloudflare_k8s_dns_secret" {
 }
 
 # Create kubernetes secret for helm Tempo chart
-module "aks_project_cloudflare_k8s_tempo_traces_stg_secret" {
+module "aks_project_cloudflare_tempo_traces_stg_secret" {
   source = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
   metadata_block = {
     name      = var.tempo_traces_stg_key
@@ -259,7 +259,7 @@ module "aks_project_cloudflare_k8s_tempo_traces_stg_secret" {
 }
 
 # Applying all helm module(s) deployment(s)
-module "aks_project_aks_cluster_helm_deployment_dependencies" {
+module "aks_project_cluster_helm_deployment_dependencies" {
   source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
   for_each          = local.helm_deployment_dependencies
   set               = each.value.set
@@ -275,13 +275,13 @@ module "aks_project_aks_cluster_helm_deployment_dependencies" {
   wait_for_jobs     = each.value.wait_for_jobs
   create_namespace  = each.value.create_namespace
   depends_on = [
-    module.aks_project_cloudflare_k8s_dns_secret,
-    module.aks_project_cloudflare_k8s_tempo_traces_stg_secret
+    module.aks_project_cloudflare_dns_secret,
+    module.aks_project_cloudflare_tempo_traces_stg_secret
   ]
 }
 
 # Create Cloudflare Secret in ISTIO GW namespace
-module "aks_project_cloudflare_k8s_dns_secret_token" {
+module "aks_project_cloudflare_dns_secret_token" {
   source = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
   metadata_block = {
     namespace = var.istio_namespace
@@ -291,22 +291,22 @@ module "aks_project_cloudflare_k8s_dns_secret_token" {
     (var.cloudflare_secretKeyRef_key) = module.aks_project_cloudflare_api_token.value
   }
   depends_on = [
-    module.aks_project_aks_cluster_helm_deployment_dependencies
+    module.aks_project_cluster_helm_deployment_dependencies
   ]
 }
 
 # Create Cert Manager Manifests
-module "aks_project_k8s_cert_manager_issuer_manifest" {
+module "aks_project_cert_manager_issuer_manifest" {
   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
   for_each  = local.cert_manager_issuer_manifest
   yaml_body = each.value.yaml_body
   depends_on = [
-    module.aks_project_aks_cluster_helm_deployment_dependencies
+    module.aks_project_cluster_helm_deployment_dependencies
   ]
 }
 
 # Applying deployments after the dependencies have being applied
-module "aks_project_aks_cluster_helm_deployment" {
+module "aks_project_cluster_helm_deployment" {
   source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
   for_each          = local.helm_deployment
   set               = each.value.set
@@ -321,8 +321,68 @@ module "aks_project_aks_cluster_helm_deployment" {
   repository        = each.value.repository
   wait_for_jobs     = each.value.wait_for_jobs
   depends_on = [
-    module.aks_project_cloudflare_k8s_dns_secret,
-    module.aks_project_k8s_cert_manager_issuer_manifest
+    module.aks_project_cloudflare_dns_secret,
+    module.aks_project_cert_manager_issuer_manifest
+  ]
+}
+
+# Applying helm headlamp deployment
+module "aks_project_cluster_helm_headlamp_deployment" {
+  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
+  force_update      = var.force_update
+  dependency_update = var.dependency_update
+  set               = local.self-hosted-ai.headlamp.set
+  wait              = local.self-hosted-ai.headlamp.wait
+  name              = local.self-hosted-ai.headlamp.name
+  chart             = local.self-hosted-ai.headlamp.chart
+  values            = local.self-hosted-ai.headlamp.values
+  helm_version      = local.self-hosted-ai.headlamp.version
+  namespace         = local.self-hosted-ai.headlamp.namespace
+  repository        = local.self-hosted-ai.headlamp.repository
+  wait_for_jobs     = local.self-hosted-ai.headlamp.wait_for_jobs
+  create_namespace  = local.self-hosted-ai.headlamp.create_namespace
+  depends_on = [
+    module.aks_project_cluster_helm_deployment
+  ]
+}
+
+# Applying helm ollama deployment
+module "aks_project_cluster_helm_ollama_deployment" {
+  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
+  force_update      = var.force_update
+  dependency_update = var.dependency_update
+  set               = local.self-hosted-ai.ollama.set
+  wait              = local.self-hosted-ai.ollama.wait
+  name              = local.self-hosted-ai.ollama.name
+  chart             = local.self-hosted-ai.ollama.chart
+  values            = local.self-hosted-ai.ollama.values
+  helm_version      = local.self-hosted-ai.ollama.version
+  namespace         = local.self-hosted-ai.ollama.namespace
+  repository        = local.self-hosted-ai.ollama.repository
+  wait_for_jobs     = local.self-hosted-ai.ollama.wait_for_jobs
+  create_namespace  = local.self-hosted-ai.ollama.create_namespace
+  depends_on = [
+    module.aks_project_cluster_helm_deployment
+  ]
+}
+
+# Applying helm open-webui deployment
+module "aks_project_cluster_helm_open_webui_deployment" {
+  source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"
+  force_update      = var.force_update
+  dependency_update = var.dependency_update
+  set               = local.self-hosted-ai.open-webui.set
+  wait              = local.self-hosted-ai.open-webui.wait
+  name              = local.self-hosted-ai.open-webui.name
+  chart             = local.self-hosted-ai.open-webui.chart
+  values            = local.self-hosted-ai.open-webui.values
+  helm_version      = local.self-hosted-ai.open-webui.version
+  namespace         = local.self-hosted-ai.open-webui.namespace
+  repository        = local.self-hosted-ai.open-webui.repository
+  wait_for_jobs     = local.self-hosted-ai.open-webui.wait_for_jobs
+  create_namespace  = local.self-hosted-ai.open-webui.create_namespace
+  depends_on = [
+    module.aks_project_cluster_helm_ollama_deployment
   ]
 }
 
@@ -360,16 +420,16 @@ module "aks_project_deploy_knative_operator_manifests" {
   }
   depends_on = [
     module.aks_project_download_knative_manifests,
-    module.aks_project_aks_cluster_helm_deployment
+    module.aks_project_cluster_helm_deployment
   ]
 }
 
 # Create GW Routes
-# module "aks_project_k8s_istio_gw_routes" {
+# module "aks_project_istio_gw_routes" {
 #   source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
 #   for_each  = local.istioGateway
 #   yaml_body = each.value.yaml_body
 #   depends_on = [
-#     module.aks_project_aks_cluster_helm_deployment
+#     module.aks_project_cluster_helm_deployment
 #   ]
 # }
