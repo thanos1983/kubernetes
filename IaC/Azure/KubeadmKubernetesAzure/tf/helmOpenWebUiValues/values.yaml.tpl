@@ -7,7 +7,7 @@ ollamaUrls:
 persistence:
   enabled: true
   storageClass: "${openWebUistorageClass}"
-  size: "${size}"
+  size: "${size}Gi"
   accessModes:
     - ReadWriteOnce
 
@@ -16,6 +16,6 @@ pipelines:
   persistence:
     enabled: true
     storageClass: "${openWebUiPipelinesstorageClass}"
-    size: "${pipelineSize}"
+    size: "${pipelineSize}Gi"
     accessModes:
       - ReadWriteOnce

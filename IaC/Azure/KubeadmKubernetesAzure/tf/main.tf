@@ -612,7 +612,7 @@ module "project_k8s_cluster_helm_headlamp_deployment" {
   wait_for_jobs     = local.self-hosted-ai.headlamp.wait_for_jobs
   create_namespace  = local.self-hosted-ai.headlamp.create_namespace
   depends_on = [
-    module.project_k8s_cluster_helm_deployment
+    module.project_k8s_cluster_security_helm_deployment
   ]
 }
 
@@ -647,7 +647,7 @@ module "project_k8s_cluster_helm_ollama_deployment" {
   wait_for_jobs     = local.self-hosted-ai.ollama.wait_for_jobs
   create_namespace  = local.self-hosted-ai.ollama.create_namespace
   depends_on = [
-    module.project_k8s_cluster_helm_deployment
+    module.project_k8s_cluster_security_helm_deployment
   ]
 }
 

@@ -43,6 +43,6 @@ ollama:
 persistentVolume:
   enabled: true
   storageClass: "${ollamaStorageClass}"
-  size: "${size}"
+  size: "${size}Gi"
   accessModes:
     - ReadWriteOnce
