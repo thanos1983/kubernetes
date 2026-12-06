@@ -1,16 +1,28 @@
 ---
 # tasks file for IaC/k8s/tf/roles/IstioGWRoutes
-- name: Create desired Gateway(s)
-  ansible.builtin.include_role:
-    name: k8s
-    tasks_from: gateway
+- name: Create Cert Files, Namespaces and always delete Cert Files
+  block:
+    - name: Create Cert Files
+      ansible.builtin.include_role:
+        name: common
+        tasks_from: cert
 
-- name: Create desired VirtualService(s)
-  ansible.builtin.include_role:
-    name: k8s
-    tasks_from: virtualService
+    - name: Create desired Gateway(s)
+      ansible.builtin.include_role:
+        name: k8s
+        tasks_from: gateway
 
-- name: Create desired Certificate(s)
-  ansible.builtin.include_role:
-    name: k8s
-    tasks_from: certificate
+    - name: Create desired VirtualService(s)
+      ansible.builtin.include_role:
+        name: k8s
+        tasks_from: virtualService
+
+    - name: Create desired Certificate(s)
+      ansible.builtin.include_role:
+        name: k8s
+        tasks_from: certificate
+  always:
+    - name: Delete Cert Files
+      ansible.builtin.include_role:
+        name: common
+        tasks_from: removeFile

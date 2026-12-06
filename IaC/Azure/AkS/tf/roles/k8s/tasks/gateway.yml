@@ -32,6 +32,7 @@
               credentialName: "{{ secretName }}" # This should match the Certificate secretName
             hosts:
               - "{{ hosts }}"
-    kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
-  connection: local
-  delegate_to: localhost
+    host: "{{ host }}"
+    ca_cert: "{{ cert.ca_cert.dest }}"
+    client_key: "{{ cert.client_key.dest }}"
+    client_cert: "{{ cert.client_cert.dest }}"

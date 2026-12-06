@@ -405,7 +405,6 @@ module "aks_project_deploy_knative_operator_manifests" {
   name       = var.ansible_hostname
   extra_vars = {
     domain                   = local.knativeDomain
-    kubeConfigPath           = var.kubeConfigFilename
     ansible_connection       = var.ansible_connection
     knativeServingName       = var.knativeServingName
     knativeEventingName      = var.knativeEventingName
@@ -426,9 +425,35 @@ module "aks_project_deploy_knative_operator_manifests" {
 
 # Create GW Routes
 module "aks_project_istio_gw_routes" {
-  source    = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubectlManifest"
-  for_each  = local.istioGateway
-  yaml_body = each.value.yaml_body
+  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+  playbook   = var.playbook
+  replayable = var.replayable
+  tags       = ["IstioGWRoutes"]
+  for_each   = local.istioGateway
+  name       = var.ansible_hostname
+  extra_vars = {
+    hosts                                        = each.value.hosts
+    component                                    = each.value.component
+    namespace                                    = each.value.namespace
+    secretName                                   = each.value.secretName
+    commonName                                   = each.value.commonName
+    kubernetesVersion                            = var.kubernetes_version
+    gatewayName                                  = each.value.gatewayName
+    ansible_connection                           = var.ansible_connection
+    gatewayTlsMode                               = each.value.gatewayTlsMode
+    gatewaySelector                              = each.value.gatewaySelector
+    virtualServiceName                           = each.value.virtualServiceName
+    certificateNamespace                         = each.value.certificateNamespace
+    virtualServiceGateways                       = each.value.virtualServiceGateways
+    certificateIssuerRefName                     = each.value.certificateIssuerRefName
+    virtualServiceHttpMatchUriPrefix             = each.value.virtualServiceHttpMatchUriPrefix
+    virtualServiceHttpRouteDestinationHost       = each.value.virtualServiceHttpRouteDestinationHost
+    virtualServiceHttpRouteDestinationPortNumber = each.value.virtualServiceHttpRouteDestinationPortNumber
+    host                                         = module.aks_project_aks_cluster.kube_admin_config[0].host
+    client_key                                   = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_key)
+    client_cert                                  = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].client_certificate)
+    ca_cert                                      = base64decode(module.aks_project_aks_cluster.kube_admin_config[0].cluster_ca_certificate)
+  }
   depends_on = [
     module.aks_project_cluster_helm_open_webui_deployment
   ]

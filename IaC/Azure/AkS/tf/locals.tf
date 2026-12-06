@@ -590,341 +590,107 @@ locals {
   }
 
   istioGateway = {
-    argoCdGateway = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "argoCD"
-          "app.kubernetes.io/name"      = "argoCdGateway"
-          "app.kubernetes.io/instance"  = "argo-cd-terraform"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-        }
-        gatewayTlsMode   = "SIMPLE"
-        gatewaySelector  = "ingressgateway"
-        gatewayNamespace = var.argoCdNamespace
-        hosts            = ["argo-cd.${var.zone}"]
-        gatewayName      = "istio-ingressgateway-argo-cd"
-        secretName       = "argo-cd-${var.secret_key_ref}"
-      })
+    alloy = {
+      virtualServiceHttpMatchUriPrefix             = "/"
+      virtualServiceHttpRouteDestinationPortNumber = 12345
+      component                                    = "alloy"
+      gatewayTlsMode                               = "SIMPLE"
+      certificateIssuerRefName                     = var.issuer_name
+      gatewaySelector                              = "ingressgateway"
+      certificateNamespace                         = var.istio_namespace
+      namespace                                    = var.monitoring_namespace
+      secretName                                   = "alloy-${var.issuer_name}"
+      gatewayName                                  = "istio-ingressgateway-alloy"
+      virtualServiceName                           = "istio-virtualservice-alloy"
+      commonName                                   = "alloy.${local.decoded_vault_yaml.cloudflare.zone}"
+      hosts                                        = "alloy.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceHttpRouteDestinationHost       = "alloy.${var.monitoring_namespace}.svc.cluster.local"
+      virtualServiceGateways                       = "${var.monitoring_namespace}/istio-ingressgateway-alloy"
     },
-    argoCdCertificate = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "argoCD"
-          "app.kubernetes.io/instance"  = "argo-cd-terraform"
-          "app.kubernetes.io/name"      = "argoCdCertificate"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-        }
-        certificateIssuerRefName = var.issuer_name
-        certificateNamespace     = var.istio_namespace
-        commonName               = "argo-cd.${var.zone}"
-        hosts                    = ["argo-cd.${var.zone}"]
-        secretName               = "argo-cd-${var.secret_key_ref}"
-      })
+    argocd = {
+      virtualServiceHttpRouteDestinationPortNumber = 80
+      virtualServiceHttpMatchUriPrefix             = "/"
+      gatewayTlsMode                               = "SIMPLE"
+      component                                    = "argocd"
+      certificateIssuerRefName                     = var.issuer_name
+      gatewaySelector                              = "ingressgateway"
+      certificateNamespace                         = var.istio_namespace
+      namespace                                    = var.argoCdNamespace
+      secretName                                   = "argocd-${var.issuer_name}"
+      gatewayName                                  = "istio-ingressgateway-argocd"
+      virtualServiceName                           = "istio-virtualservice-argocd"
+      virtualServiceGateways                       = "${var.argoCdNamespace}/istio-ingressgateway-argocd"
+      commonName                                   = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
+      hosts                                        = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceHttpRouteDestinationHost       = "argo-cd-argocd-server.${var.argoCdNamespace}.svc.cluster.local"
     },
-    argoCdVirtualService = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "argoCD"
-          "app.kubernetes.io/instance"  = "argo-cd-terraform"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/name"      = "argoCdVirtualService"
-        }
-        virtualServiceName                           = "istio-virtualservice-argo-cd"
-        virtualServiceNamespace                      = var.argoCdNamespace
-        virtualServiceHttpMatchUriPrefix             = "/"
-        virtualServiceHttpRouteDestinationHost       = "argo-cd-argocd-server.${var.argoCdNamespace}.svc.cluster.local"
-        virtualServiceHttpRouteDestinationPortNumber = 443
-        hosts                                        = ["argo-cd.${var.zone}"]
-        virtualServiceGateways                       = ["${var.argoCdNamespace}/istio-ingressgateway-argo-cd"]
-      })
+    grafana = {
+      virtualServiceHttpRouteDestinationPortNumber = 80
+      virtualServiceHttpMatchUriPrefix             = "/"
+      gatewayTlsMode                               = "SIMPLE"
+      component                                    = "grafana"
+      certificateIssuerRefName                     = var.issuer_name
+      gatewaySelector                              = "ingressgateway"
+      certificateNamespace                         = var.istio_namespace
+      namespace                                    = var.monitoring_namespace
+      secretName                                   = "grafana-${var.issuer_name}"
+      gatewayName                                  = "istio-ingressgateway-grafana"
+      virtualServiceName                           = "istio-virtualservice-grafana"
+      hosts                                        = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
+      commonName                                   = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceGateways                       = "${var.monitoring_namespace}/istio-ingressgateway-grafana"
+      virtualServiceHttpRouteDestinationHost       = "grafana-community.${var.monitoring_namespace}.svc.cluster.local"
     },
-    grafanaGateway = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "grafana"
-          "app.kubernetes.io/name"      = "grafanaGateway"
-          "app.kubernetes.io/instance"  = "grafana-terraform"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-        }
-        gatewayTlsMode   = "SIMPLE "
-        gatewaySelector  = "ingressgateway"
-        hosts            = ["grafana.${var.zone}"]
-        gatewayNamespace = var.monitoring_namespace
-        gatewayName      = "istio-ingressgateway-grafana"
-        secretName       = "grafana-${var.secret_key_ref}"
-      })
+    openwebui = {
+      virtualServiceHttpRouteDestinationPortNumber = 80
+      virtualServiceHttpMatchUriPrefix             = "/"
+      gatewayTlsMode                               = "SIMPLE"
+      component                                    = "openwebui"
+      certificateIssuerRefName                     = var.issuer_name
+      gatewaySelector                              = "ingressgateway"
+      certificateNamespace                         = var.istio_namespace
+      namespace                                    = var.openWebuiNamespace
+      secretName                                   = "openwebui-${var.issuer_name}"
+      gatewayName                                  = "istio-ingressgateway-openwebui"
+      virtualServiceName                           = "istio-virtualservice-openwebui"
+      hosts                                        = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+      commonName                                   = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceHttpRouteDestinationHost       = "open-webui.${var.openWebuiNamespace}.svc.cluster.local"
+      virtualServiceGateways                       = "${var.openWebuiNamespace}/istio-ingressgateway-openwebui"
     },
-    grafanaCertificate = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "grafana"
-          "app.kubernetes.io/instance"  = "grafana-terraform"
-          "app.kubernetes.io/name"      = "grafanaCertificate"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-        }
-        secretName               = "grafana-${var.secret_key_ref}"
-        certificateNamespace     = var.istio_namespace
-        certificateIssuerRefName = var.issuer_name
-        commonName               = "grafana.${var.zone}"
-        hosts                    = ["grafana.${var.zone}"]
-      })
+    prometheus = {
+      virtualServiceHttpRouteDestinationPortNumber = 80
+      virtualServiceHttpMatchUriPrefix             = "/"
+      gatewayTlsMode                               = "SIMPLE"
+      component                                    = "prometheus"
+      certificateIssuerRefName                     = var.issuer_name
+      gatewaySelector                              = "ingressgateway"
+      certificateNamespace                         = var.istio_namespace
+      namespace                                    = var.monitoring_namespace
+      secretName                                   = "prometheus-${var.issuer_name}"
+      gatewayName                                  = "istio-ingressgateway-prometheus"
+      virtualServiceName                           = "istio-virtualservice-prometheus"
+      hosts                                        = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
+      commonName                                   = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceGateways                       = "${var.monitoring_namespace}/istio-ingressgateway-prometheus"
+      virtualServiceHttpRouteDestinationHost       = "prometheus-server.${var.monitoring_namespace}.svc.cluster.local"
     },
-    grafanaVirtualService = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "grafana"
-          "app.kubernetes.io/instance"  = "grafana-terraform"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/name"      = "grafanaVirtualService"
-        }
-        virtualServiceName                           = "istio-virtualservice-grafana"
-        virtualServiceNamespace                      = var.monitoring_namespace
-        virtualServiceHttpMatchUriPrefix             = "/"
-        virtualServiceHttpRouteDestinationHost       = "grafana.${var.monitoring_namespace}.svc.cluster.local"
-        virtualServiceHttpRouteDestinationPortNumber = 80
-        hosts                                        = ["grafana.${var.zone}"]
-        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-grafana"]
-      })
-    },
-    # kialiGateway = {
-    #   yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
-    #     labels = {
-    #       "app.kubernetes.io/version"   = var.kubernetes_version
-    #       "app.kubernetes.io/component" = "kiali"
-    #       "app.kubernetes.io/name"      = "kialiGateway"
-    #       "app.kubernetes.io/instance"  = "kiali-terraform"
-    #     }
-    #     gatewayName      = "istio-ingressgateway-kiali"
-    #     gatewayNamespace = var.kialiNamespace
-    #     gatewaySelector  = "ingressgateway"
-    #     gatewayTlsMode   = "SIMPLE"
-    #     secretName       = "kiali-${var.secret_key_ref}"
-    #     hosts            = ["kiali.${var.zone}"]
-    #   })
-    # },
-    # kialiCertificate = {
-    #   yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
-    #     labels = {
-    #       "app.kubernetes.io/version"   = var.kubernetes_version
-    #       "app.kubernetes.io/component" = "kiali"
-    #       "app.kubernetes.io/instance"  = "kiali-terraform"
-    #       "app.kubernetes.io/name"      = "kialiCertificate"
-    #     }
-    #     secretName               = "kiali-${var.secret_key_ref}"
-    #     certificateNamespace     = var.istio_namespace
-    #     certificateIssuerRefName = var.issuer_name
-    #     commonName               = "kiali.${var.zone}"
-    #     hosts                    = ["kiali.${var.zone}"]
-    #   })
-    # },
-    # kialiVirtualService = {
-    #   yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
-    #     labels = {
-    #       "app.kubernetes.io/version"   = var.kubernetes_version
-    #       "app.kubernetes.io/component" = "kiali"
-    #       "app.kubernetes.io/instance"  = "kiali-terraform"
-    #       "app.kubernetes.io/name"      = "kialiVirtualService"
-    #     }
-    #     virtualServiceName                           = "istio-virtualservice-argo-cd"
-    #     virtualServiceNamespace                      = var.kialiNamespace
-    #     virtualServiceHttpMatchUriPrefix             = "/"
-    #     virtualServiceHttpRouteDestinationHost       = "kiali.${var.istio_namespace}.svc.cluster.local"
-    #     virtualServiceHttpRouteDestinationPortNumber = 20001
-    #     hosts                                        = ["kiali.${var.zone}"]
-    #     virtualServiceGateways                       = ["${var.kialiNamespace}/istio-ingressgateway-kiali"]
-    #   })
-    # },
-    prometheusGateway = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "prometheus"
-          "app.kubernetes.io/name"      = "prometheusGateway"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/instance"  = "prometheus-terraform"
-        }
-        gatewayNamespace = var.monitoring_namespace
-        gatewayName      = "istio-ingressgateway-prometheus"
-        gatewaySelector  = "ingressgateway"
-        gatewayTlsMode   = "SIMPLE "
-        secretName       = "prometheus-${var.secret_key_ref}"
-        hosts            = ["prometheus.${var.zone}"]
-      })
-    },
-    prometheusCertificate = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "prometheus"
-          "app.kubernetes.io/instance"  = "prometheus-terraform"
-          "app.kubernetes.io/name"      = "prometheusCertificate"
-        }
-        secretName               = "prometheus-${var.secret_key_ref}"
-        certificateNamespace     = var.istio_namespace
-        certificateIssuerRefName = var.issuer_name
-        commonName               = "prometheus.${var.zone}"
-        hosts                    = ["prometheus.${var.zone}"]
-      })
-    },
-    prometheusVirtualService = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "prometheus"
-          "app.kubernetes.io/instance"  = "prometheus-terraform"
-          "app.kubernetes.io/name"      = "prometheusVirtualService"
-        }
-        virtualServiceName                           = "istio-virtualservice-prometheus"
-        virtualServiceNamespace                      = var.monitoring_namespace
-        virtualServiceHttpMatchUriPrefix             = "/"
-        virtualServiceHttpRouteDestinationHost       = "prometheus-server.${var.monitoring_namespace}.svc.cluster.local"
-        virtualServiceHttpRouteDestinationPortNumber = 80
-        hosts                                        = ["prometheus.${var.zone}"]
-        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-prometheus"]
-      })
-    },
-    alloyGateway = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "alloy"
-          "app.kubernetes.io/name"      = "alloyGateway"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/instance"  = "alloy-terraform"
-        }
-        gatewayNamespace = var.monitoring_namespace
-        gatewayName      = "istio-ingressgateway-alloy"
-        gatewaySelector  = "ingressgateway"
-        gatewayTlsMode   = "SIMPLE "
-        secretName       = "alloy-${var.secret_key_ref}"
-        hosts            = ["alloy.${var.zone}"]
-      })
-    },
-    alloyCertificate = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "alloy"
-          "app.kubernetes.io/instance"  = "alloy-terraform"
-          "app.kubernetes.io/name"      = "alloyCertificate"
-        }
-        secretName               = "alloy-${var.secret_key_ref}"
-        certificateNamespace     = var.istio_namespace
-        certificateIssuerRefName = var.issuer_name
-        commonName               = "alloy.${var.zone}"
-        hosts                    = ["alloy.${var.zone}"]
-      })
-    },
-    alloyVirtualService = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "alloy"
-          "app.kubernetes.io/instance"  = "alloy-terraform"
-          "app.kubernetes.io/name"      = "alloyVirtualService"
-        }
-        virtualServiceName                           = "istio-virtualservice-alloy"
-        virtualServiceNamespace                      = var.monitoring_namespace
-        virtualServiceHttpMatchUriPrefix             = "/"
-        virtualServiceHttpRouteDestinationHost       = "alloy.${var.monitoring_namespace}.svc.cluster.local"
-        virtualServiceHttpRouteDestinationPortNumber = 12345
-        hosts                                        = ["alloy.${var.zone}"]
-        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-alloy"]
-      })
-    },
-    headlampGateway = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "headlamp"
-          "app.kubernetes.io/name"      = "headlampGateway"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/instance"  = "headlamp-terraform"
-        }
-        gatewayNamespace = var.monitoring_namespace
-        gatewayName      = "istio-ingressgateway-headlamp"
-        gatewaySelector  = "ingressgateway"
-        gatewayTlsMode   = "SIMPLE "
-        secretName       = "headlamp-${var.secret_key_ref}"
-        hosts            = ["headlamp.${var.zone}"]
-      })
-    },
-    headlampCertificate = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "headlamp"
-          "app.kubernetes.io/instance"  = "headlamp-terraform"
-          "app.kubernetes.io/name"      = "headlampCertificate"
-        }
-        secretName               = "headlamp-${var.secret_key_ref}"
-        certificateNamespace     = var.istio_namespace
-        certificateIssuerRefName = var.issuer_name
-        commonName               = "headlamp.${var.zone}"
-        hosts                    = ["headlamp.${var.zone}"]
-      })
-    },
-    headlampVirtualService = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "headlamp"
-          "app.kubernetes.io/instance"  = "headlamp-terraform"
-          "app.kubernetes.io/name"      = "headlampVirtualService"
-        }
-        virtualServiceName                           = "istio-virtualservice-headlamp"
-        virtualServiceNamespace                      = var.monitoring_namespace
-        virtualServiceHttpMatchUriPrefix             = "/"
-        virtualServiceHttpRouteDestinationHost       = "headlamp.${var.monitoring_namespace}.svc.cluster.local"
-        virtualServiceHttpRouteDestinationPortNumber = 80
-        hosts                                        = ["headlamp.${var.zone}"]
-        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-headlamp"]
-      })
-    },
-    openwebuiGateway = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/gateway.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/component" = "openwebui"
-          "app.kubernetes.io/name"      = "openwebuiGateway"
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/instance"  = "openwebui-terraform"
-        }
-        gatewayNamespace = var.monitoring_namespace
-        gatewayName      = "istio-ingressgateway-openwebui"
-        gatewaySelector  = "ingressgateway"
-        gatewayTlsMode   = "SIMPLE "
-        secretName       = "openwebui-${var.secret_key_ref}"
-        hosts            = ["openwebui.${var.zone}"]
-      })
-    },
-    openwebuiCertificate = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/certificate.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "openwebui"
-          "app.kubernetes.io/instance"  = "openwebui-terraform"
-          "app.kubernetes.io/name"      = "openwebuiCertificate"
-        }
-        secretName               = "openwebui-${var.secret_key_ref}"
-        certificateNamespace     = var.istio_namespace
-        certificateIssuerRefName = var.issuer_name
-        commonName               = "openwebui.${var.zone}"
-        hosts                    = ["openwebui.${var.zone}"]
-      })
-    },
-    openwebuiVirtualService = {
-      yaml_body = templatefile("${path.module}/gatewayVirtualServiceCertificatesTemplates/virtualService.yaml.tpl", {
-        labels = {
-          "app.kubernetes.io/version"   = var.kubernetes_version
-          "app.kubernetes.io/component" = "openwebui"
-          "app.kubernetes.io/instance"  = "openwebui-terraform"
-          "app.kubernetes.io/name"      = "openwebuiVirtualService"
-        }
-        virtualServiceName                           = "istio-virtualservice-openwebui"
-        virtualServiceNamespace                      = var.monitoring_namespace
-        virtualServiceHttpMatchUriPrefix             = "/"
-        virtualServiceHttpRouteDestinationHost       = "openwebui.${var.monitoring_namespace}.svc.cluster.local"
-        virtualServiceHttpRouteDestinationPortNumber = 80
-        hosts                                        = ["openwebui.${var.zone}"]
-        virtualServiceGateways                       = ["${var.monitoring_namespace}/istio-ingressgateway-openwebui"]
-      })
+    headlamp = {
+      virtualServiceHttpRouteDestinationPortNumber = 80
+      virtualServiceHttpMatchUriPrefix             = "/"
+      gatewayTlsMode                               = "SIMPLE"
+      component                                    = "headlamp"
+      certificateIssuerRefName                     = var.issuer_name
+      gatewaySelector                              = "ingressgateway"
+      namespace                                    = var.kube_namespace
+      certificateNamespace                         = var.istio_namespace
+      secretName                                   = "headlamp-${var.issuer_name}"
+      gatewayName                                  = "istio-ingressgateway-headlamp"
+      virtualServiceName                           = "istio-virtualservice-headlamp"
+      virtualServiceHttpRouteDestinationHost       = "headlamp.${var.kube_namespace}.svc.cluster.local"
+      virtualServiceGateways                       = "${var.kube_namespace}/istio-ingressgateway-headlamp"
+      commonName                                   = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
+      hosts                                        = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
     }
   }
 
