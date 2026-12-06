@@ -119,7 +119,7 @@ Because we want to use different containers in Storage Account per stage (enviro
 version file. Sample of code for dev (replace per stage):
 
 ````bash
-$ tofu -chdir=IaCaKs/tf init -upgrade -reconfigure -backend-config=initVersion/version-test.hcl
+$ tofu -chdir=IaC/Azure/AkS/tf init -upgrade -reconfigure -backend-config=initVersion/version-test.hcl
 ````
 
 #### terraform plan
@@ -128,7 +128,7 @@ Next step the user should plan the infrastructure to be added / created on the d
 want to use different variables per stage we need to have different tfvars files. Sample of code:
 
 ````bash
-$ tofu -chdir=IaCaKs/tf plan -out=planOutput -var-file=tfvars/test.tfvars
+$ tofu -chdir=IaC/Azure/AkS/tf plan -out=planOutput -var-file=tfvars/test.tfvars
 ````
 
 #### terraform apply
@@ -138,7 +138,7 @@ terraform will modify the infrastructure based on the plan. Assuming that the re
 output the user can apply the modifications. Sample of code:
 
 ````bash
-$ tofu -chdir=IaCaKs/tf apply "planOutput"
+$ tofu -chdir=IaC/Azure/AkS/tf apply "planOutput"
 ````
 
 #### terraform destroy
@@ -149,19 +149,19 @@ accomplished with the following sample of code:
 _First plan (so the user can view what resources will be affected)._
 
 ````bash
-$ tofu -chdir=IaCaKs/tf plan -destroy -out destroyPlan -var-file=tfvars/test.tfvars
+$ tofu -chdir=IaC/Azure/AkS/tf plan -destroy -out destroyPlan -var-file=tfvars/test.tfvars
 ````
 
 _Then apply (no return after this step)._
 
 ````bash
-$ tofu -chdir=IaCaKs/tf apply "destroyPlan"
+$ tofu -chdir=IaC/Azure/AkS/tf apply "destroyPlan"
 ````
 
 In case the user decides to destroy a specific resource it can be accomplished by using the ``-target`` flag. Sample:
 
 ````bash
-$ tofu -chdir=IaCaKs/tf plan -destroy -target module.da_projektet_df -out destroyPlan -var-file=tfvars/test.tfvars
+$ tofu -chdir=IaC/Azure/AkS/tf plan -destroy -target module.da_projektet_df -out destroyPlan -var-file=tfvars/test.tfvars
 ````
 
 #### terraform import
@@ -171,7 +171,7 @@ If the user needs to import (already existing resources) please follow the examp
 Sample of error:
 
 ````bash
-$ tofu -chdir=IaCaKs/tf apply "planOutput"
+$ tofu -chdir=IaC/Azure/AkS/tf apply "planOutput"
 Acquiring state lock. This may take a few moments...
 module.aks_projekt_resource_group.azurerm_resource_group.resource_group: Creating...
 ╷
@@ -195,7 +195,7 @@ example [azurerm_resource_group](https://registry.terraform.io/providers/hashico
 Sample of process:
 
 ````bash
-$ tofu -chdir=IaCaKs/tf import -var-file=tfvars/test.tfvars module.aks_projekt_resource_group.azurerm_resource_group.resource_group "/subscriptions/5dd4eb6a-9fc8-4def-82e8-625f1852e5de/resourceGroups/devdemorg"
+$ tofu -chdir=IaC/Azure/AkS/tf import -var-file=tfvars/test.tfvars module.aks_projekt_resource_group.azurerm_resource_group.resource_group "/subscriptions/5dd4eb6a-9fc8-4def-82e8-625f1852e5de/resourceGroups/devdemorg"
 Acquiring state lock. This may take a few moments...
 module.aks_projekt_resource_group.azurerm_resource_group.resource_group: Importing from ID "/subscriptions/<subscription-id>/resourceGroups/devdemorg"...
 module.aks_projekt_resource_group.azurerm_resource_group.resource_group: Import prepared!
@@ -362,7 +362,7 @@ dashboards:
 Get secret:
 
 ````bash
-kubectl get secret --namespace monitoring grafana -o jsonpath="{.data.admin-password}" --kubeconfig IaCaKs/tf/kube/config | base64 --decode ; echo
+kubectl get secret --namespace monitoring grafana -o jsonpath="{.data.admin-password}" --kubeconfig IaC/Azure/AkS/tf/kube/config | base64 --decode ; echo
 ````
 
 #### Qdrant
@@ -370,7 +370,7 @@ kubectl get secret --namespace monitoring grafana -o jsonpath="{.data.admin-pass
 Get API-Key:
 
 ````bash
-$ kubectl get secret qdrant-apikey --namespace qdrant -o jsonpath="{.data.api-key}" --kubeconfig IaCaKs/tf/kube/config | base64 --decode ; echo
+$ kubectl get secret qdrant-apikey --namespace qdrant -o jsonpath="{.data.api-key}" --kubeconfig IaC/Azure/AkS/tf/kube/config | base64 --decode ; echo
 ````
 
 #### OpenFaaS CE
@@ -431,8 +431,8 @@ CLI:
 Retrieve from KV the sensitive information:
 
 ````bash
-$ kubectl get secret --namespace openfaas basic-auth -o jsonpath="{.data.basic-auth-user}" --kubeconfig IaCaKs/tf/kube/config | base64 --decode ; echo
-$ kubectl get secret --namespace openfaas basic-auth -o jsonpath="{.data.basic-auth-password}" --kubeconfig IaCaKs/tf/kube/config | base64 --decode ; echo
+$ kubectl get secret --namespace openfaas basic-auth -o jsonpath="{.data.basic-auth-user}" --kubeconfig IaC/Azure/AkS/tf/kube/config | base64 --decode ; echo
+$ kubectl get secret --namespace openfaas basic-auth -o jsonpath="{.data.basic-auth-password}" --kubeconfig IaC/Azure/AkS/tf/kube/config | base64 --decode ; echo
 ````
 
 ##### Sample of bash login with cli
@@ -722,7 +722,7 @@ faas.example.com has address 1.2.3.4
 Sample of deploying the file:
 
 ````bash
-$ kubectl apply -f faasIngress.yaml --kubeconfig IaCaKs/tf/kube/config
+$ kubectl apply -f faasIngress.yaml --kubeconfig IaC/Azure/AkS/tf/kube/config
 namespace/faas created
 secret/acr-secret created
 Warning: Kubernetes default value is insecure, Knative may default this to secure in a future release: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation, spec.template.spec.containers[0].securityContext.capabilities, spec.template.spec.containers[0].securityContext.runAsNonRoot, spec.template.spec.containers[0].securityContext.seccompProfile
@@ -774,7 +774,7 @@ documentation [Pull an Image from a Private Registry](https://kubernetes.io/docs
 Sample of code:
 
 ````bash
-kubectl create secret generic acr-secret --from-file=.dockerconfigjson="/path/to/.docker/config.json" --type=kubernetes.io/dockerconfigjson -n faas --kubeconfig IaCaKs/tf/kube/config
+kubectl create secret generic acr-secret --from-file=.dockerconfigjson="/path/to/.docker/config.json" --type=kubernetes.io/dockerconfigjson -n faas --kubeconfig IaC/Azure/AkS/tf/kube/config
 ````
 
 Sample of created secret:
@@ -796,7 +796,7 @@ Hello World!
 Sample of deleting the resource:
 
 ````bash
-$ kubectl delete -f faasIngress.yaml -n faas --kubeconfig IaCaKs/tf/kube/config
+$ kubectl delete -f faasIngress.yaml -n faas --kubeconfig IaC/Azure/AkS/tf/kube/config
 Warning: deleting cluster-scoped resources, not scoped to the provided namespace
 namespace "faas" deleted
 secret "acr-secret" deleted
@@ -993,7 +993,7 @@ letsencrypt-prod   True    35m
 The problem usually appears when we request to create a ``Certificate``. Sample of a problem:
 
 ````bash
-$ kubectl get Certificate -n istio-system --kubeconfig IaCaKs/tf/kube/config
+$ kubectl get Certificate -n istio-system --kubeconfig IaC/Azure/AkS/tf/kube/config
 NAME           READY   SECRET         AGE
 ingress-cert   False    ingress-cert   35m
 ````
@@ -1050,7 +1050,7 @@ The user needs to look a bit deeper as what could be the problem.
 
 - Step Two. Check the ``Challenges``:
     ````bash
-    $ kubectl get challenges -A --kubeconfig IaCaKs/tf/kube/config
+    $ kubectl get challenges -A --kubeconfig IaC/Azure/AkS/tf/kube/config
     NAMESPACE     NAME                                  STATE     DOMAIN               AGE
     istio-system  ingress-cert-1-4111614399-331667020   pending   example.com   18s
     ````
@@ -1141,7 +1141,7 @@ configures the GitHub Actions permissions and configurations for the cluster.
 Sample on how to apply the file:
 
 ````bash
-$ kubectl apply -f IaCaKs/tf/deploymentSamples/githubActionsPrerequicites.yaml
+$ kubectl apply -f IaC/Azure/AkS/tf/deploymentSamples/githubActionsPrerequicites.yaml
 serviceaccount/github-actions created
 clusterrole.rbac.authorization.k8s.io/cicd created
 clusterrolebinding.rbac.authorization.k8s.io/cicd-getactions created
@@ -1367,7 +1367,7 @@ kubelogin by default will use the kubeconfig from ${KUBECONFIG}. Specify --kubec
 `azurecli` login mode
 
 ````bash
-kubectl get all -n monitoring --kubeconfig IaCaKs/tf/kube/config
+kubectl get all -n monitoring --kubeconfig IaC/Azure/AkS/tf/kube/config
 ````
 
 # voila!

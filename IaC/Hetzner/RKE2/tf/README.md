@@ -103,7 +103,7 @@ Because we want to use different containers in Storage Account per stage (enviro
 version file. Sample of code for dev (replace per stage):
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf init -upgrade -reconfigure -backend-config=initVersion/version-test.hcl
+$ tofu -chdir=IaC/Hetzner/RKE2/tf init -upgrade -reconfigure -backend-config=initVersion/version-test.hcl
 ````
 
 #### terraform plan
@@ -112,7 +112,7 @@ Next step the user should plan the infrastructure to be added / created on the d
 want to use different variables per stage we need to have different tfvars files. Sample of code:
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf plan -out=planOutput -var-file=tfvars/test.tfvars
+$ tofu -chdir=IaC/Hetzner/RKE2/tf plan -out=planOutput -var-file=tfvars/test.tfvars
 ````
 
 #### terraform apply
@@ -122,7 +122,7 @@ terraform will modify the infrastructure based on the plan. Assuming that the re
 output the user can apply the modifications. Sample of code:
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf apply "planOutput"
+$ tofu -chdir=IaC/Hetzner/RKE2/tf apply "planOutput"
 ````
 
 #### terraform destroy
@@ -133,19 +133,19 @@ accomplished with the following sample of code:
 _First plan (so the user can view what resources will be affected)._
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf plan -destroy -out destroyPlan -var-file=tfvars/test.tfvars
+$ tofu -chdir=IaC/Hetzner/RKE2/tf plan -destroy -out destroyPlan -var-file=tfvars/test.tfvars
 ````
 
 _Then apply (no return after this step)._
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf apply "destroyPlan"
+$ tofu -chdir=IaC/Hetzner/RKE2/tf apply "destroyPlan"
 ````
 
 In case the user decides to destroy a specific resource it can be accomplished by using the ``-target`` flag. Sample:
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf plan -destroy -target module.da_projektet_df -out destroyPlan -var-file=tfvars/test.tfvars
+$ tofu -chdir=IaC/Hetzner/RKE2/tf plan -destroy -target module.da_projektet_df -out destroyPlan -var-file=tfvars/test.tfvars
 ````
 
 #### terraform import
@@ -155,7 +155,7 @@ If the user needs to import (already existing resources) please follow the examp
 Sample of error:
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf apply "planOutput"
+$ tofu -chdir=IaC/Hetzner/RKE2/tf apply "planOutput"
 Acquiring state lock. This may take a few moments...
 module.hetzner_projekt_resource_group.azurerm_resource_group.resource_group: Creating...
 ╷
@@ -179,7 +179,7 @@ example [azurerm_resource_group](https://registry.terraform.io/providers/hashico
 Sample of process:
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf import -var-file=tfvars/test.tfvars module.hetzner_projekt_resource_group.azurerm_resource_group.resource_group "/subscriptions/5dd4eb6a-9fc8-4def-82e8-625f1852e5de/resourceGroups/devhetznerrg"
+$ tofu -chdir=IaC/Hetzner/RKE2/tf import -var-file=tfvars/test.tfvars module.hetzner_projekt_resource_group.azurerm_resource_group.resource_group "/subscriptions/5dd4eb6a-9fc8-4def-82e8-625f1852e5de/resourceGroups/devhetznerrg"
 Acquiring state lock. This may take a few moments...
 module.hetzner_projekt_resource_group.azurerm_resource_group.resource_group: Importing from ID "/subscriptions/<subscription-id>/resourceGroups/devhetznerrg"...
 module.hetzner_projekt_resource_group.azurerm_resource_group.resource_group: Import prepared!
@@ -202,9 +202,9 @@ Sample of error:
 
 ````bash
 $ tofu fmt -recursive .
-IaC/k8s/tf/locals.tf
-IaC/k8s/tf/main.tf
-IaC/k8s/tf/provider.tf
+IaC/Hetzner/RKE2/tf/locals.tf
+IaC/Hetzner/RKE2/tf/main.tf
+IaC/Hetzner/RKE2/tf/provider.tf
 ````
 
 #### Tofu State List Resources
@@ -215,7 +215,7 @@ a [OpenTofu state](https://opentofu.org/docs/cli/commands/state/list/).
 Sample of process:
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf state list
+$ tofu -chdir=IaC/Hetzner/RKE2/tf state list
 data.azuread_client_config.current
 data.azurerm_client_config.current
 data.azurerm_subscription.subscription
@@ -228,7 +228,7 @@ data.external.certs
 Example: Remove all Instances of a Resource
 
 ````bash
-$ tofu -chdir=IaC/k8s/tf state rm module.project_k8s_cluster_helm_deployment\[\"promtail\"\].helm_release.release
+$ tofu -chdir=IaC/Hetzner/RKE2/tf state rm module.project_k8s_cluster_helm_deployment\[\"promtail\"\].helm_release.release
 Removed module.project_k8s_cluster_helm_deployment["promtail"].helm_release.release
 Successfully removed 1 resource instance(s).
 
@@ -245,29 +245,29 @@ $ sudo journalctl -u <service-name> -n <number of lines from the end> -f
 If the user desires to debug a module (Ansible role) for testing purposes the syntax should be the following:
 
 ````bash
-ansible-playbook -i <remote node IP>, IaC/k8s/tf/playbook.yml --tags ping
+ansible-playbook -i <remote node IP>, IaC/Hetzner/RKE2/tf/playbook.yml --tags ping
 ````
 
-The user needs to have the role included in ``IaC/k8s/tf/playbook.yml`` file before using the tags.
+The user needs to have the role included in ``IaC/Hetzner/RKE2/tf/playbook.yml`` file before using the tags.
 
 #### Ansible Vault
 
 If the user desires to use encrypted files on the repository we need to encrypt the file. Sample of code:
 
 ````bash
-$ ansible-vault encrypt IaC/k8s/tf/vault/vault.yml --vault-pass-file <path-to-password-file>
+$ ansible-vault encrypt IaC/Hetzner/RKE2/tf/vault/vault.yml --vault-pass-file <path-to-password-file>
 ````
 
 If the user desires to view encrypted files on the repository. Sample of code:
 
 ````bash
-$ ansible-vault view IaC/k8s/tf/vault/vault.yml --vault-pass-file <path-to-password-file>
+$ ansible-vault view IaC/Hetzner/RKE2/tf/vault/vault.yml --vault-pass-file <path-to-password-file>
 ````
 
 If the user desires to edit encrypted files on the repository. Sample of code:
 
 ````bash
-$ ansible-vault edit IaC/k8s/tf/vault/vault.yml --vault-pass-file <path-to-password-file>
+$ ansible-vault edit IaC/Hetzner/RKE2/tf/vault/vault.yml --vault-pass-file <path-to-password-file>
 ````
 
 #### Troubleshooting Cloud-Init

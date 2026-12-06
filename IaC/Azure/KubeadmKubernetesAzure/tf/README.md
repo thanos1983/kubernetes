@@ -98,7 +98,7 @@ Because we want to use different containers in Storage Account per stage (enviro
 version file. Sample of code for dev (replace per stage):
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf init -upgrade -reconfigure -backend-config=initVersion/sample.hcl
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf init -upgrade -reconfigure -backend-config=initVersion/sample.hcl
 ````
 
 #### terraform plan
@@ -107,7 +107,7 @@ Next step the user should plan the infrastructure to be added / created on the d
 want to use different variables per stage we need to have different tfvars files. Sample of code:
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf plan -out planOutput -var-file=tfvars/dev.tfvars
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf plan -out planOutput -var-file=tfvars/dev.tfvars
 ````
 
 #### terraform apply
@@ -117,7 +117,7 @@ terraform will modify the infrastructure based on the plan. Assuming that the re
 output the user can apply the modifications. Sample of code:
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf apply "planOutput"
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf apply "planOutput"
 ````
 
 #### terraform destroy
@@ -128,19 +128,19 @@ accomplished with the following sample of code:
 _First plan (so the user can view what resources will be affected)._
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf plan -destroy -out destroyPlan -var-file=tfvars/dev.tfvars
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf plan -destroy -out destroyPlan -var-file=tfvars/dev.tfvars
 ````
 
 _Then apply (no return after this step)._
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf apply "destroyPlan"
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf apply "destroyPlan"
 ````
 
 In case the user decides to destroy a specific resource it can be accomplished by using the ``-target`` flag. Sample:
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf plan -destroy -target module.project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver -out destroyPlan -var-file=tfvars/dev.tfvars
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf plan -destroy -target module.project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver -out destroyPlan -var-file=tfvars/dev.tfvars
 ````
 
 #### terraform import
@@ -150,7 +150,7 @@ If the user needs to import (already existing resources) please follow the examp
 Sample of error:
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf apply "planOutput"
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf apply "planOutput"
 Acquiring state lock. This may take a few moments...
 module.projekt_resource_group.azurerm_resource_group.resource_group: Creating...
 ╷
@@ -174,7 +174,7 @@ example [azurerm_resource_group](https://registry.terraform.io/providers/hashico
 Sample of process:
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf import -var-file=tfvars/dev.tfvars module.projekt_resource_group.azurerm_resource_group.resource_group "/subscriptions/5dd4eb6a-9fc8-4def-82e8-625f1852e5de/resourceGroups/devrg"
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf import -var-file=tfvars/dev.tfvars module.projekt_resource_group.azurerm_resource_group.resource_group "/subscriptions/5dd4eb6a-9fc8-4def-82e8-625f1852e5de/resourceGroups/devrg"
 Acquiring state lock. This may take a few moments...
 module.projekt_resource_group.azurerm_resource_group.resource_group: Importing from ID "/subscriptions/<subscription-id>/resourceGroups/devrg"...
 module.projekt_resource_group.azurerm_resource_group.resource_group: Import prepared!
@@ -197,7 +197,7 @@ a [OpenTofu state](https://opentofu.org/docs/cli/commands/state/list/).
 Sample of process:
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf state list
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf state list
 data.azuread_client_config.current
 data.azurerm_client_config.current
 data.azurerm_subscription.subscription
@@ -296,7 +296,7 @@ module.project_virtual_network_subnet.azurerm_subnet.subnet
 Example: Remove all Instances of a Resource
 
 ````bash
-$ tofu -chdir=IaC/CustomKubernetesAzure/tf state rm module.project_k8s_cluster_helm_deployment\[\"promtail\"\].helm_release.release
+$ tofu -chdir=IaC/Azure/KubeadmKubernetesAzure/tf state rm module.project_k8s_cluster_helm_deployment\[\"promtail\"\].helm_release.release
 Removed module.project_k8s_cluster_helm_deployment["promtail"].helm_release.release
 Successfully removed 1 resource instance(s).
 ````
@@ -313,17 +313,17 @@ $ helm show values headlamp/headlamp
 
 Create a Service Account:
 ````bash
-kubectl -n kube-system create serviceaccount headlamp-admin --kubeconfig IaC/CustomKubernetesAzure/tf/kube/config
+kubectl -n kube-system create serviceaccount headlamp-admin --kubeconfig IaC/Azure/KubeadmKubernetesAzure/tf/kube/config
 ````
 
 Give admin rights to the account:
 ````bash
-kubectl create clusterrolebinding headlamp-admin --serviceaccount=kube-system:headlamp-admin --clusterrole=cluster-admin --kubeconfig IaC/CustomKubernetesAzure/tf/kube/config
+kubectl create clusterrolebinding headlamp-admin --serviceaccount=kube-system:headlamp-admin --clusterrole=cluster-admin --kubeconfig IaC/Azure/KubeadmKubernetesAzure/tf/kube/config
 ````
 
 Create the token using the following command:
 ````bash
-kubectl create token headlamp-admin -n kube-system --kubeconfig IaC/CustomKubernetesAzure/tf/kube/config
+kubectl create token headlamp-admin -n kube-system --kubeconfig IaC/Azure/KubeadmKubernetesAzure/tf/kube/config
 ````
 
 #### Viewing Secrets in K8s
@@ -331,7 +331,7 @@ kubectl create token headlamp-admin -n kube-system --kubeconfig IaC/CustomKubern
 If the user needs to debug, view or whatever reason to view a secret it can be completed with the following way:
 
 ````bash
-$ kubectl get secrets azure-cloud-provider -n kube-system -o jsonpath='{.data.cloud-config}' --kubeconfig IaC/CustomKubernetesAzure/tf/kube/config | base64 -d
+$ kubectl get secrets azure-cloud-provider -n kube-system -o jsonpath='{.data.cloud-config}' --kubeconfig IaC/Azure/KubeadmKubernetesAzure/tf/kube/config | base64 -d
 ````
 
 #### Ansible Debugging modules
@@ -356,19 +356,19 @@ $ cd IaC/k8s/tf/
 If the user desires to use encrypted files on the repository we need to encrypt the file. Sample of code:
 
 ````bash
-user@hostname:~/IaC/CustomKubernetesAzure/tf$ ansible-vault encrypt vault/vault.yml
+user@hostname:~/IaC/Azure/KubeadmKubernetesAzure/tf$ ansible-vault encrypt vault/vault.yml
 ````
 
 If the user desires to view encrypted files on the repository. Sample of code:
 
 ````bash
-user@hostname:~/IaC/CustomKubernetesAzure/tf$ ansible-vault view vault/vault.yml
+user@hostname:~/IaC/Azure/KubeadmKubernetesAzure/tf$ ansible-vault view vault/vault.yml
 ````
 
 If the user desires to edit encrypted files on the repository. Sample of code:
 
 ````bash
-user@hostname:~/IaC/CustomKubernetesAzure/tf$ ansible-vault edit vault/vault.yml
+user@hostname:~/IaC/Azure/KubeadmKubernetesAzure/tf$ ansible-vault edit vault/vault.yml
 ````
 
 #### Troubleshooting Cloud-Init
