@@ -289,36 +289,6 @@ locals {
         })
       ]
     },
-    kubescape = {
-      wait             = true
-      recreate_pods    = true
-      create_namespace = true
-      wait_for_jobs    = false
-      version          = "1.42.0"
-      name             = "kubescape-operator"
-      chart            = "kubescape-operator"
-      namespace        = var.kubescapeNamespace
-      repository       = "https://kubescape.github.io/helm-charts/"
-      set = [
-        {
-          name  = "clusterName"
-          value = "kubectl config current-context --kubeconfig ${local.kubeConfigDestination}"
-        }
-      ]
-      values = [
-        templatefile("${path.module}/helmKubescapeValues/values.yaml.tpl", {
-          installDefault       = true
-          maxLearningPeriod    = "10m"
-          continuousScan       = "enable"
-          runtimeDetection     = "enable"
-          configurationScan    = "enable"
-          vulnerabilityScan    = "enable"
-          networkPolicyService = "enable"
-          storageClass         = "default"
-          clusterName          = "custom-azure-k8s"
-        })
-      ]
-    },
     loki = {
       wait             = false
       create_namespace = false
@@ -470,6 +440,36 @@ locals {
   }
 
   helm_deployment = {
+    kubescape = {
+      wait             = true
+      recreate_pods    = true
+      create_namespace = true
+      wait_for_jobs    = false
+      version          = "1.42.0"
+      name             = "kubescape-operator"
+      chart            = "kubescape-operator"
+      namespace        = var.kubescapeNamespace
+      repository       = "https://kubescape.github.io/helm-charts/"
+      set = [
+        {
+          name  = "clusterName"
+          value = "kubectl config current-context --kubeconfig ${local.kubeConfigDestination}"
+        }
+      ]
+      values = [
+        templatefile("${path.module}/helmKubescapeValues/values.yaml.tpl", {
+          installDefault       = true
+          maxLearningPeriod    = "10m"
+          continuousScan       = "enable"
+          runtimeDetection     = "enable"
+          configurationScan    = "enable"
+          vulnerabilityScan    = "enable"
+          networkPolicyService = "enable"
+          storageClass         = "default"
+          clusterName          = "custom-azure-k8s"
+        })
+      ]
+    },
     istio-gateway = {
       wait_for_jobs = true
       version       = "1.32.0"
