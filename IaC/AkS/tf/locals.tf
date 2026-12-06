@@ -799,6 +799,14 @@ locals {
   }
 
   nameSpacesToCreate = {
+    (var.openWebuiNamespace) = {
+      metadata = {
+        name = var.openWebuiNamespace
+        labels = {
+          istio-injection = "disabled"
+        }
+      }
+    },
     (var.certManagerNamespace) = {
       metadata = {
         name = var.certManagerNamespace
