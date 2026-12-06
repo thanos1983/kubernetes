@@ -1,0 +1,5 @@
+---
+# vars file for IaC/k8s/tf/roles/common includeVars
+- name: Include vars of rke2 role
+  ansible.builtin.include_vars:
+    dir: "{{ playbook_dir }}/roles/rke2/vars"

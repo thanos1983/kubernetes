@@ -1,0 +1,183 @@
+#cloud-config
+disable_root: true
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+
+users:
+  - name: ${USER}
+    groups:
+      - users
+      - sudo
+    sudo:
+      - ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${SSH_PUBLIC_KEY}
+
+write_files:
+  - content: |
+      global_defs {
+        vrrp_no_swap
+        checker_no_swap
+        script_user root
+        max_auto_priority 99
+        enable_script_security
+      }
+
+      vrrp_script chk_haproxy {
+        script "/usr/bin/systemctl is-active --quiet haproxy"
+        fall 2        # 2 fails required for failure
+        rise 2        # 2 OKs required to consider the process up after failure
+        interval 5    # check every 5 seconds
+        weight 51     # add 50 points rc=0
+      }
+
+      vrrp_instance lb-vips {
+        interface ${INTERFACE}
+        state ${STATE}
+        priority ${PRIORITY}
+        
+        advert_int 1
+        virtual_router_id 101
+        
+        authentication {
+          auth_type PASS
+          auth_pass ${auth_pass}
+        }
+
+        track_script {
+          chk_haproxy
+        }
+
+        unicast_src_ip ${unicast_src_ip}
+        unicast_peer {
+          ${unicast_peer_ip}
+        }
+
+        virtual_ipaddress {
+          ${VIRTUAL_IP}
+        }
+
+        notify_master ${NOTIFY_MASTER}
+      }
+    path: /etc/keepalived/keepalived.conf
+    permissions: '0644'
+    owner: root:root
+    append: true
+    defer: true
+  - content: |
+      #!/bin/bash
+      IP='${FLOATING_IP_NAME}'
+      TOKEN='${TOKEN}'
+
+      n=0
+      while [ $n -lt 10 ]
+      do
+          if [ "$(/opt/hcloud-ip -ip "$IP" -key $TOKEN)" == "Server called $HOSTNAME was found" ]; then
+              break
+          fi
+          n=$((n+1))
+          sleep 3
+      done
+    path: ${NOTIFY_MASTER}
+    permissions: '0755'
+    owner: root:root
+    append: true
+    defer: true
+  - content: |
+      network:
+      version: 2
+      renderer: networkd
+      ethernets:
+        ${INTERFACE}:
+          addresses:
+          - ${VIRTUAL_IP}/32
+    path: /etc/netplan/60-floating-ip.yaml
+    permissions: '0600'
+    owner: root:root
+    append: true
+    defer: true
+
+packages:
+  - keepalived
+
+runcmd:
+  - dpkg --configure -a
+  - wget -O /opt/hcloud-ip https://github.com/FootprintDev/hcloud-ip/releases/download/v0.0.1/hcloud-ip-linux64
+  - chmod +x /opt/hcloud-ip
+  - apt-get install --no-install-recommends software-properties-common
+  - add-apt-repository -y ppa:vbernat/haproxy-3.3
+  - apt-get -y install -y haproxy=3.3.\*
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "frontend stats" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode http" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        bind *:${HAPROXY_STATS_BIND_PORT}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stats enable" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stats uri ${HAPROXY_STATS_URI_PATH}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stats refresh ${HAPROXY_STATS_WEB_PAGE_REFRESH_RATE}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stats auth ${ HAPROXY_USERNAME }:${ HAPROXY_PASSWORD }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "frontend k8s-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        bind :${APISERVER_BIND_PORT}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default_backend kube-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "backend kube-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcp-check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ for config_master_key, config_master_value in config_master }
+  - echo "        server ${config_master_key} ${config_master_value}:${APISERVER_BIND_PORT} check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ endfor }
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "frontend k8s-rke2-supervisor-api" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        bind :${RKE2SUPERVISOR_BIND_PORT}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default_backend supervisor-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "backend supervisor-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcp-check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ for config_master_key, config_master_value in config_master }
+  - echo "        server ${config_master_key} ${config_master_value}:${RKE2SUPERVISOR_BIND_PORT} check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ endfor }
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "frontend k8s-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        bind :80" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default_backend kube-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "backend kube-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcp-check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ for config_worker_key, config_worker_value in config_worker }
+  - echo "        server ${config_worker_key} ${config_worker_value}:${PORT_HTTP} check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ endfor }
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "frontend k8s-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        bind :443" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default_backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option tcp-check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ for config_worker_key, config_worker_value in config_worker }
+  - echo "        server ${config_worker_key} ${config_worker_value}:${PORT_HTTPS} check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+%{ endfor }
+  - systemctl daemon-reload
+  - systemctl restart haproxy.service
+  - systemctl restart keepalived.service
+  - netplan apply

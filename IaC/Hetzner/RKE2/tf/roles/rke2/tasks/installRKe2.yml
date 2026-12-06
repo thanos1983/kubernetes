@@ -1,0 +1,7 @@
+---
+# tasks file for IaC/k8s/tf/roles/rke2 installRKe2
+- name: Install RKE2
+  ansible.builtin.shell: curl -sfL https://get.rke2.io | INSTALL_RKE2_TYPE="{{ rke2Type }}" sh -
+  args:
+    creates: "{{ rke2.uninstall.path }}"
+  become: true

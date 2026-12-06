@@ -1,0 +1,20 @@
+{% if primeMasterNode == "false" %}
+server: https://{{ domain }}:{{ rke2SupervisorApiServerBindPort }}
+token: {{ rke2_token }}
+{% endif %}
+{% if rke2Type == "server" %}
+tls-san:
+  - {{ domain }}
+  - {{ lb_ip_address }}
+# disable:
+#  - rke2-ingress-nginx
+node-taint:
+  - "CriticalAddonsOnly=true:NoExecute"
+{% endif %}
+{% if rke2Type == "agent" %}
+node-label:
+  - "node=worker"
+{% endif %}
+
+node-ip: "{{ privateExternalIP }}"
+node-external-ip: "{{ lb_ip_address }}"

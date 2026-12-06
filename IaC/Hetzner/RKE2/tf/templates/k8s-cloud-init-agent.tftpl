@@ -1,0 +1,24 @@
+#cloud-config
+disable_root: true
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+
+users:
+  - name: ${USER}
+    groups:
+      - users
+      - sudo
+    sudo:
+      - ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${SSH_PUBLIC_KEY}
+
+write_files:
+  - path: /etc/modules-load.d/br_netfilter.conf
+    content: |
+      br_netfilter
+
+packages:
+  - jq

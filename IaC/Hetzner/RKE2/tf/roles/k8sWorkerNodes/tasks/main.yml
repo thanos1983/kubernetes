@@ -1,0 +1,61 @@
+---
+# tasks file for IaC/k8s/tf/roles/k8sWorkerNodes
+- name: Remove host from local known host list
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: removeHostFromSshHosts
+
+- name: Wait for SSH Connection until the node becomes accessible
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: waitForSshConnection
+
+- name: Gathers facts about remote host setup
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: setup
+
+- name: Wait for Node to complete Cloud Init file deployment
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: cloudInit
+
+- name: Wait for SSH Connection until the node becomes accessible
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: waitForConnection
+
+- name: Include RKE2 role vars
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: includeVars
+
+- name: Install RKE2 node(s)
+  ansible.builtin.include_role:
+    name: rke2
+    tasks_from: installRKe2
+
+- name: Create '{{ rke2.config.dir.path }}' directory
+  ansible.builtin.include_role:
+    name: rke2
+    tasks_from: rke2ConfigDir
+
+- name: Wait for Prime Master node to become available
+  ansible.builtin.include_role:
+    name: rke2
+    tasks_from: waitForPrimeMaster
+
+- name: Fetch RKE2 prime master token
+  ansible.builtin.include_role:
+    name: rke2
+    tasks_from: fetchRke2Token
+
+- name: Copy RKE2 config file and start RKE2 service
+  ansible.builtin.include_role:
+    name: rke2
+    tasks_from: rke2ConfigFile
+
+#- name: Label Worker Node
+#  ansible.builtin.include_role:
+#    name: k8s
+#    tasks_from: labelNode

@@ -1,0 +1,14 @@
+---
+# vars file for IaC/k8s/tf/roles/k8sPrimeMasterNode
+secrets:
+  certManager:
+    name: "{{ secretName }}"
+    namespace: "{{ certManagerNamespace }}"
+    data:
+      secretValue: "{{ secretValue }}"
+
+namespaces:
+  argoCD:
+    name: "{{ argoCdNamespace }}"
+  certManager:
+    name: "{{ certManagerNamespace }}"

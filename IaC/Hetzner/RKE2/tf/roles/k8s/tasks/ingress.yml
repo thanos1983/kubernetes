@@ -1,0 +1,25 @@
+---
+# tasks file for IaC/k8s/tf/roles/k8s ingress
+- name: Create k8s CertManager ClusterIssuer(s)
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      kind: Ingress
+      apiVersion: networking.k8s.io/v1
+      metadata:
+        name: "{{ item.value.metadata.name }}"
+        namespace: "{{ item.value.metadata.namespace | default(omit) }}"
+        labels:
+          "{{ item.value.metadata.labels | default(omit) }}"
+        annotations:
+          "{{ item.value.metadata.annotations | default(omit) }}"
+      spec:
+        ingressClassName: "{{ item.value.spec.ingressClassName | default(omit) }}"
+        tls:
+          "{{ item.value.spec.tls | default(omit) }}"
+        rules:
+          "{{ item.value.spec.rules }}"
+    kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
+  loop: "{{ ingress | dict2items }}"
+  connection: local
+  delegate_to: localhost

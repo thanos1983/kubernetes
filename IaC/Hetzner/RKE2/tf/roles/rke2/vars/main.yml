@@ -1,0 +1,23 @@
+---
+# vars file for IaC/k8s/tf/roles/rke2
+rke2:
+  kube:
+    config:
+      file: "config"
+      dir: "~/.kube"
+      src: '/etc/rancher/rke2/rke2.yaml'
+      regexp: '\s server: https://127.0.0.1:{{ kubeServerApiBindPort }}'
+      line: '    server: https://{{ domain }}:{{ kubeServerApiBindPort }}'
+  uninstall:
+    path: '/usr/local/bin/rke2-uninstall.sh'
+  token:
+    path: '/var/lib/rancher/rke2/server/node-token'
+    local_path: '{{ role_path }}/files/rke_token.yml'
+  config:
+    dir:
+      mode: 0755
+      path: '/etc/rancher/rke2'
+    file:
+      mode: 0600
+      dest: '/etc/rancher/rke2/config.yaml'
+      src: '{{ role_path }}/templates/config.yaml.j2'

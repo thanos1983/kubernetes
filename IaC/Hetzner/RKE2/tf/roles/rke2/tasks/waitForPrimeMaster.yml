@@ -1,0 +1,9 @@
+---
+# vars file for IaC/k8s/tf/roles/rke2 waitForPrimeMaster
+- name: Wait 300 seconds for port '{{ rke2SupervisorApiServerBindPort }}' to become open
+  ansible.builtin.wait_for:
+    port: "{{ rke2SupervisorApiServerBindPort }}"
+    host: "{{ primeMasterNodeIp }}"
+    delay: 10
+    timeout: 300
+  delegate_to: localhost

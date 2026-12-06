@@ -1,0 +1,43 @@
+#cloud-config
+disable_root: true
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+
+users:
+  - name: ${USER}
+    groups:
+      - users
+      - sudo
+    sudo:
+      - ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${SSH_PUBLIC_KEY}
+
+write_files:
+  - path: /etc/modules-load.d/br_netfilter.conf
+    content: |
+      br_netfilter
+  - path: /root/rke2-ingress-nginx-config.yaml
+    permissions: '0600'
+    content: |
+      apiVersion: helm.cattle.io/v1
+      kind: HelmChartConfig
+      metadata:
+        name: rke2-ingress-nginx
+        namespace: kube-system
+      spec:
+        valuesContent: |-
+          controller:
+            service:
+              externalIPs:
+                - ${VIRTUAL_IP}
+
+packages:
+  - jq
+
+runcmd:
+ - [ mkdir, -m, 0700, -p, /var/lib/rancher/rke2/server/manifests ]
+ - [ rsync, /root/rke2-ingress-nginx-config.yaml, /var/lib/rancher/rke2/server/manifests/rke2-ingress-nginx-config.yaml ]
+ 

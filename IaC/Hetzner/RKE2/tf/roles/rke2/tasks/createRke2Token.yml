@@ -1,0 +1,22 @@
+---
+# vars file for IaC/k8s/tf/roles/rke2 createRke2Token
+- name: Get Prime Master node token
+  block:
+    - name: Get token from Prime Master
+      ansible.builtin.slurp:
+        src: "{{ rke2.token.path }}"
+      register: remote_content_encoded
+      become: true
+
+    - name: Create RKE2 token file
+      ansible.builtin.copy:
+        dest: "{{ rke2.token.local_path }}"
+        content: "{{ remote_content_encoded.content | b64decode }}"
+      delegate_to: localhost
+      connection: local
+
+    - name: Encrypt RKE2 token file
+      ansible.builtin.command: "ansible-vault encrypt {{ rke2.token.local_path }}"
+      delegate_to: localhost
+      connection: local
+  no_log: true

@@ -1,0 +1,43 @@
+---
+# vars file for IaC/k8s/tf/roles/k8sIngress
+certManager:
+  prod:
+    name: "letsencrypt-prod"
+    path: "{{ role_path }}/templates/clusterIssuer.yaml.j2"
+    server: "https://acme-v02.api.letsencrypt.org/directory"
+  stage:
+    name: "letsencrypt-staging"
+    path: "{{ role_path }}/templates/clusterIssuer.yaml.j2"
+    server: "https://acme-staging-v02.api.letsencrypt.org/directory"
+
+ingress:
+  argoCD:
+    metadata:
+      namespace: "{{ argoCDNamespace }}"
+      name: "{{ argoCDNamespace }}-ingress"
+      labels:
+        "app.kubernetes.io/component": "{{ argoCDNamespace }}"
+        "app.kubernetes.io/version": "{{ kubernetesVersion }}"
+        "app.kubernetes.io/instance": "{{ argoCDNamespace }}-ansible"
+        "app.kubernetes.io/name": "{{ argoCDNamespace }}UserInterface"
+      annotations:
+        "nginx.ingress.kubernetes.io/ssl-passthrough": "true"
+        "nginx.ingress.kubernetes.io/backend-protocol": "HTTPS"
+        "cert-manager.io/cluster-issuer": "{{ certManager.prod.name }}"
+    spec:
+      ingressClassName: "{{ ingressClass }}"
+      tls:
+        - hosts:
+            - "{{ argoCDNamespace }}.{{ domain }}"
+          secretName: "{{ argoCDNamespace }}-cert"
+      rules:
+        - host: "{{ argoCDNamespace }}.{{ domain }}"
+          http:
+            paths:
+              - path: "/"
+                pathType: "Prefix"
+                backend:
+                  service:
+                    name: "argo-cd-argocd-server"
+                    port:
+                      number: 443

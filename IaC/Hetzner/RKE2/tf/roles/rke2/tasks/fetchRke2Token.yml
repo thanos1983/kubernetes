@@ -1,0 +1,14 @@
+---
+# vars file for IaC/k8s/tf/roles/rke2 fetchRke2Token
+- name: Get token from Prime Master
+  ansible.builtin.slurp:
+    src: "{{ rke2.token.path }}"
+  delegate_to: "{{ primeMasterNodeIp }}"
+  register: remote_content_encoded
+  become: true
+
+- name: Set token to variable
+  ansible.builtin.set_fact:
+    rke2_token: "{{ remote_content_encoded.content | b64decode }}"
+  delegate_to: localhost
+  connection: local

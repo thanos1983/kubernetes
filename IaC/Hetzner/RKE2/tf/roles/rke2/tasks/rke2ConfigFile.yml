@@ -1,0 +1,18 @@
+---
+# vars file for IaC/k8s/tf/roles/rke2 rke2ConfigFile
+- name: Copy RKE2 config file and start rke2 service
+  block:
+    - name: Copy rke2 config
+      ansible.builtin.template:
+        src: "{{ rke2.config.file.src }}"
+        dest: "{{ rke2.config.file.dest }}"
+        mode: "{{ rke2.config.file.mode }}"
+
+    - name: Enable and Start rke2
+      ansible.builtin.service:
+        enabled: true
+        state: restarted
+        name: "rke2-{{ rke2Type }}"
+      changed_when: false
+      failed_when: false
+  become: true
