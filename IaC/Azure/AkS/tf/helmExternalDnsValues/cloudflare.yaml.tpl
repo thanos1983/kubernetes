@@ -4,6 +4,9 @@ txtOwnerId: ${txtOwnerId}
 domainFilters:
   - ${zone}
 
+extraArgs:
+  - --cloudflare-proxied
+
 provider:
   name: cloudflare
 
