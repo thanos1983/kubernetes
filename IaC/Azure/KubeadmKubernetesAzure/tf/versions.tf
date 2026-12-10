@@ -24,10 +24,10 @@ terraform {
       source  = "hashicorp/external"
       version = "2.4.2"
     }
-    # remote = {
-    #   source  = "tenstad/remote"
-    #   version = "0.2.1"
-    # }
+    remote = {
+      source  = "tenstad/remote"
+      version = "0.2.1"
+    }
     local = {
       source  = "hashicorp/local"
       version = "2.9.1"
