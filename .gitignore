@@ -23,7 +23,9 @@ override.tf.json
 terraform.rc
 
 # Ignore all .hcl files
-*.hcl
+**/dev.hcl
+**/test.hcl
+**/prod.hcl
 
 # PyCharm
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
