@@ -21,5 +21,5 @@ provider "helm" {
 
 provider "external" {}
 provider "ansible" {}
-provider "remote" {}
+# provider "remote" {}
 provider "local" {}

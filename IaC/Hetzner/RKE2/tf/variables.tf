@@ -22,7 +22,7 @@ variable "ARM_SUBSCRIPTION_ID" {
 }
 
 variable "ARM_SUBSCRIPTION_ID_STATE_FILE" {
-  description = "The Subscription ID which should be used for storing the state file."
+  description = "The Subscription ID which should be used for the state file."
   type        = string
 }
 

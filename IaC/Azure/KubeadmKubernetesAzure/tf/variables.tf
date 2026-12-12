@@ -464,3 +464,8 @@ variable "kubeConfigFilename" {
   type        = string
   default     = "kube/config"
 }
+
+variable "ARM_SUBSCRIPTION_ID_STATE_FILE" {
+  description = "The Subscription ID which should be used for the state file."
+  type        = string
+}

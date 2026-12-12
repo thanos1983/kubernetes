@@ -90,6 +90,7 @@ variable "zone" {
 variable "ARM_SUBSCRIPTION_ID" {
   description = "The Subscription ID which should be used."
   type        = string
+  sensitive   = true
 }
 
 variable "cloudflare_api_token_name" {
@@ -477,4 +478,9 @@ variable "istioHelmChartUrl" {
 variable "lokiNumberOfReplicas" {
   description = "The number of replicas for Loki Pod(s). Minimum 3 because of SimpleScalable deploymentMode."
   type        = number
+}
+
+variable "ARM_SUBSCRIPTION_ID_STATE_FILE" {
+  description = "The Subscription ID which should be used for the state file."
+  type        = string
 }
