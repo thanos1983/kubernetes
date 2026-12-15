@@ -1,26 +1,30 @@
+# Switch workload from Deployment to DaemonSet
+kind: DaemonSet
+
+# Disable HPA since DaemonSets scale per node
+autoscaling:
+  enabled: false
+
+# Optional: Pin gateway pods to specific edge/ingress nodes
+nodeSelector:
+  node-role.kubernetes.io/ingress: "true"
+
 service:
+  type: NodePort
+  externalTrafficPolicy: Local
   ports:
     - name: status-port
       port: 15021
-      nodePort: 30021
       protocol: TCP
+      nodePort: 30021
       targetPort: 15021
     - name: http2
       port: 80
-      nodePort: 30080
       protocol: TCP
       targetPort: 80
+      nodePort: 30080
     - name: https
       port: 443
-      nodePort: 30443
       protocol: TCP
       targetPort: 443
-  externalTrafficPolicy: "Local"
-  externalIPs:
-%{ for externalIP in externalIPs ~}
-    - ${externalIP}
-%{ endfor ~}
-  annotations:
-    external-dns.alpha.kubernetes.io/ttl: "120"
-    external-dns.alpha.kubernetes.io/hostname: "${zones}"
-    service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path: "/healthz"
+      nodePort: 30443
