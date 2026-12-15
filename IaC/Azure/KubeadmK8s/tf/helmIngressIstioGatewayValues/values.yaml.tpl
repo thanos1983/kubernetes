@@ -5,10 +5,6 @@ kind: DaemonSet
 autoscaling:
   enabled: false
 
-# Optional: Pin gateway pods to specific edge/ingress nodes
-nodeSelector:
-  node-role.kubernetes.io/ingress: "true"
-
 service:
   type: NodePort
   externalTrafficPolicy: Local
@@ -16,15 +12,15 @@ service:
     - name: status-port
       port: 15021
       protocol: TCP
-      nodePort: 30021
+      nodePort: ${NODE_PORT_STATUS}
       targetPort: 15021
     - name: http2
       port: 80
       protocol: TCP
       targetPort: 80
-      nodePort: 30080
+      nodePort: ${NODE_PORT_HTTP}
     - name: https
       port: 443
       protocol: TCP
       targetPort: 443
-      nodePort: 30443
+      nodePort: ${NODE_PORT_HTTPS}

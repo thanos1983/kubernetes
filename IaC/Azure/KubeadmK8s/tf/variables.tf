@@ -56,6 +56,12 @@ variable "availability_set_name" {
   type        = string
 }
 
+variable "kubeServerNodePortStatus" {
+  description = "HTTP Status port for the API Server to bind to."
+  type        = number
+  default     = 30021
+}
+
 variable "kubeServerNodePortHttp" {
   description = "HTTP port for the API Server to bind to."
   type        = number

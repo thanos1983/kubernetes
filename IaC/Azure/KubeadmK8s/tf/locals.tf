@@ -157,6 +157,7 @@ locals {
           HAPROXY_STATS_BIND_PORT             = var.haProxyStatsBindPort
           NODE_PORT_HTTP                      = var.kubeServerNodePortHttp
           NODE_PORT_HTTPS                     = var.kubeServerNodePortHttps
+          NODE_PORT_STATUS                    = var.kubeServerNodePortStatus
           HAPROXY_STATS_WEB_PAGE_REFRESH_RATE = var.haProxyStatsRefreshRate
           APISERVER_BIND_PORT                 = var.kubeServerApiServerBindPort
           HAPROXY_USERNAME                    = local.decoded_vault_yaml.monitoring.haproxy.username
@@ -212,6 +213,7 @@ locals {
           HAPROXY_STATS_BIND_PORT             = var.haProxyStatsBindPort
           NODE_PORT_HTTP                      = var.kubeServerNodePortHttp
           NODE_PORT_HTTPS                     = var.kubeServerNodePortHttps
+          NODE_PORT_STATUS                    = var.kubeServerNodePortStatus
           HAPROXY_STATS_WEB_PAGE_REFRESH_RATE = var.haProxyStatsRefreshRate
           APISERVER_BIND_PORT                 = var.kubeServerApiServerBindPort
           HAPROXY_USERNAME                    = local.decoded_vault_yaml.monitoring.haproxy.username
@@ -984,7 +986,9 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmIngressIstioGatewayValues/values.yaml.tpl", {
-          externalIPs = [module.project_nodes_public_ips["haProxyLbMaster"].ip_address, module.project_nodes_public_ips["haProxyLbSlave"].ip_address]
+          NODE_PORT_HTTP   = var.kubeServerNodePortHttp
+          NODE_PORT_HTTPS  = var.kubeServerNodePortHttps
+          NODE_PORT_STATUS = var.kubeServerNodePortStatus
         })
       ]
     }
