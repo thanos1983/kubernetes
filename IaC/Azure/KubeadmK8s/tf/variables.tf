@@ -51,19 +51,9 @@ variable "network_security_group_name" {
   type        = string
 }
 
-variable "master_nodes_availability_set_name" {
-  description = "Specifies the name of the availability set."
+variable "availability_set_name" {
+  description = "Specifies the name of the availability set for the Load Balancer, Master, Worker Nodes."
   type        = string
-}
-
-variable "platform_fault_domain_count" {
-  description = "Specifies the number of fault domains that are used."
-  type        = number
-}
-
-variable "platform_update_domain_count" {
-  description = "Specifies the number of update domains that are used."
-  type        = number
 }
 
 variable "kubeServerNodePortHttp" {

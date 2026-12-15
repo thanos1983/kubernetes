@@ -1,14 +1,12 @@
-location                           = "North Europe"
-environment                        = "dev"
-resource_group_name                = "dev_k8s_kubeadm"
-ingressReplicaCount                = 2
-lokiNumberOfReplicas               = 3
-ollamaNumberOfReplicas             = 1
-headlampReplicaCount               = 1
-network_security_group_name        = "k8s-dev-nsg01"
-platform_fault_domain_count        = 2
-platform_update_domain_count       = 3
-master_nodes_availability_set_name = "masterNodesDevAvailabilitySet"
+location                    = "North Europe"
+environment                 = "dev"
+resource_group_name         = "dev_k8s_kubeadm"
+ingressReplicaCount         = 2
+lokiNumberOfReplicas        = 3
+headlampReplicaCount        = 1
+ollamaNumberOfReplicas      = 1
+network_security_group_name = "k8s-dev-nsg01"
+availability_set_name       = "dev-linux-aset"
 
 tags = {
   containerApps = "true"

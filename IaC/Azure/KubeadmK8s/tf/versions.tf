@@ -18,7 +18,7 @@ terraform {
     }
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "5.29.0"
+      version = "5.30.0"
     }
     external = {
       source  = "hashicorp/external"
@@ -30,7 +30,7 @@ terraform {
     }
     ssh = {
       source  = "loafoe/ssh"
-      version = "~> 2.9"
+      version = "2.9.0"
     }
   }
   backend "azurerm" {}
