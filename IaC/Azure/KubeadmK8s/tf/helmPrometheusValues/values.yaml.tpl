@@ -1,4 +1,6 @@
 server:
+  extraArgs:
+    web.enable-remote-write-receiver: ""
   persistentVolume:
     enabled: false
     storageClass: ${storageClass}

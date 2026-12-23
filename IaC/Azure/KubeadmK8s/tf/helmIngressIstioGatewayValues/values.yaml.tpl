@@ -7,6 +7,10 @@ autoscaling:
 
 service:
   type: NodePort
+  externalIPs:
+%{ for EXTERNAL_IP in EXTERNAL_IPS ~}
+    - ${EXTERNAL_IP}
+%{ endfor ~}
   externalTrafficPolicy: Local
   ports:
     - name: status-port
@@ -17,10 +21,10 @@ service:
     - name: http2
       port: 80
       protocol: TCP
-      targetPort: 80
+      targetPort: 8080
       nodePort: ${NODE_PORT_HTTP}
     - name: https
       port: 443
       protocol: TCP
-      targetPort: 443
+      targetPort: 8443
       nodePort: ${NODE_PORT_HTTPS}

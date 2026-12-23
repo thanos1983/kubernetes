@@ -1,4 +1,5 @@
 policy: sync
+registry: txt
 txtOwnerId: ${txtOwnerId}
 
 domainFilters:

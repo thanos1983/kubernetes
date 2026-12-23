@@ -989,6 +989,7 @@ locals {
           NODE_PORT_HTTP   = var.kubeServerNodePortHttp
           NODE_PORT_HTTPS  = var.kubeServerNodePortHttps
           NODE_PORT_STATUS = var.kubeServerNodePortStatus
+          EXTERNAL_IPS = [module.project_nodes_public_ips["haProxyLbMaster"].ip_address, module.project_nodes_public_ips["haProxyLbSlave"].ip_address]
         })
       ]
     }
@@ -1335,91 +1336,91 @@ locals {
       virtualServiceHttpRouteDestinationHost       = "alloy.${var.monitoringNamespace}.svc.cluster.local"
       virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-alloy"
     },
-    argocd = {
-      virtualServiceHttpRouteDestinationPortNumber = 80
-      virtualServiceHttpMatchUriPrefix             = "/"
-      gatewayTlsMode                               = "SIMPLE"
-      component                                    = "argocd"
-      gatewaySelector                              = "ingressgateway"
-      certificateNamespace                         = var.istioNamespace
-      namespace                                    = var.argoCdNamespace
-      certificateIssuerRefName                     = var.issuer_name_prod
-      gatewayName                                  = "istio-ingressgateway-argocd"
-      virtualServiceName                           = "istio-virtualservice-argocd"
-      secretName                                   = "argocd-${var.issuer_name_prod}"
-      virtualServiceGateways                       = "${var.argoCdNamespace}/istio-ingressgateway-argocd"
-      commonName                                   = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
-      hosts                                        = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
-      virtualServiceHttpRouteDestinationHost       = "argo-cd-argocd-server.${var.argoCdNamespace}.svc.cluster.local"
-    },
-    grafana = {
-      virtualServiceHttpRouteDestinationPortNumber = 80
-      virtualServiceHttpMatchUriPrefix             = "/"
-      gatewayTlsMode                               = "SIMPLE"
-      component                                    = "grafana"
-      gatewaySelector                              = "ingressgateway"
-      certificateNamespace                         = var.istioNamespace
-      certificateIssuerRefName                     = var.issuer_name_prod
-      namespace                                    = var.monitoringNamespace
-      gatewayName                                  = "istio-ingressgateway-grafana"
-      virtualServiceName                           = "istio-virtualservice-grafana"
-      secretName                                   = "grafana-${var.issuer_name_prod}"
-      hosts                                        = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
-      commonName                                   = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
-      virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-grafana"
-      virtualServiceHttpRouteDestinationHost       = "grafana-community.${var.monitoringNamespace}.svc.cluster.local"
-    },
-    openwebui = {
-      virtualServiceHttpRouteDestinationPortNumber = 80
-      virtualServiceHttpMatchUriPrefix             = "/"
-      gatewayTlsMode                               = "SIMPLE"
-      component                                    = "openwebui"
-      gatewaySelector                              = "ingressgateway"
-      certificateNamespace                         = var.istioNamespace
-      certificateIssuerRefName                     = var.issuer_name_prod
-      namespace                                    = var.openWebuiNamespace
-      gatewayName                                  = "istio-ingressgateway-openwebui"
-      virtualServiceName                           = "istio-virtualservice-openwebui"
-      secretName                                   = "openwebui-${var.issuer_name_prod}"
-      hosts                                        = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
-      commonName                                   = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
-      virtualServiceHttpRouteDestinationHost       = "open-webui.${var.openWebuiNamespace}.svc.cluster.local"
-      virtualServiceGateways                       = "${var.openWebuiNamespace}/istio-ingressgateway-openwebui"
-    },
-    prometheus = {
-      virtualServiceHttpRouteDestinationPortNumber = 80
-      virtualServiceHttpMatchUriPrefix             = "/"
-      gatewayTlsMode                               = "SIMPLE"
-      component                                    = "prometheus"
-      gatewaySelector                              = "ingressgateway"
-      certificateNamespace                         = var.istioNamespace
-      certificateIssuerRefName                     = var.issuer_name_prod
-      namespace                                    = var.monitoringNamespace
-      gatewayName                                  = "istio-ingressgateway-prometheus"
-      virtualServiceName                           = "istio-virtualservice-prometheus"
-      secretName                                   = "prometheus-${var.issuer_name_prod}"
-      hosts                                        = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
-      commonName                                   = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
-      virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-prometheus"
-      virtualServiceHttpRouteDestinationHost       = "prometheus-server.${var.monitoringNamespace}.svc.cluster.local"
-    },
-    headlamp = {
-      virtualServiceHttpRouteDestinationPortNumber = 80
-      virtualServiceHttpMatchUriPrefix             = "/"
-      gatewayTlsMode                               = "SIMPLE"
-      component                                    = "headlamp"
-      gatewaySelector                              = "ingressgateway"
-      namespace                                    = var.kubeNamespace
-      certificateNamespace                         = var.istioNamespace
-      certificateIssuerRefName                     = var.issuer_name_prod
-      gatewayName                                  = "istio-ingressgateway-headlamp"
-      virtualServiceName                           = "istio-virtualservice-headlamp"
-      secretName                                   = "headlamp-${var.issuer_name_prod}"
-      virtualServiceHttpRouteDestinationHost       = "headlamp.${var.kubeNamespace}.svc.cluster.local"
-      virtualServiceGateways                       = "${var.kubeNamespace}/istio-ingressgateway-headlamp"
-      commonName                                   = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
-      hosts                                        = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
-    }
+    # argocd = {
+    #   virtualServiceHttpRouteDestinationPortNumber = 80
+    #   virtualServiceHttpMatchUriPrefix             = "/"
+    #   gatewayTlsMode                               = "SIMPLE"
+    #   component                                    = "argocd"
+    #   gatewaySelector                              = "ingressgateway"
+    #   certificateNamespace                         = var.istioNamespace
+    #   namespace                                    = var.argoCdNamespace
+    #   certificateIssuerRefName                     = var.issuer_name_prod
+    #   gatewayName                                  = "istio-ingressgateway-argocd"
+    #   virtualServiceName                           = "istio-virtualservice-argocd"
+    #   secretName                                   = "argocd-${var.issuer_name_prod}"
+    #   virtualServiceGateways                       = "${var.argoCdNamespace}/istio-ingressgateway-argocd"
+    #   commonName                                   = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   hosts                                        = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   virtualServiceHttpRouteDestinationHost       = "argo-cd-argocd-server.${var.argoCdNamespace}.svc.cluster.local"
+    # },
+    # grafana = {
+    #   virtualServiceHttpRouteDestinationPortNumber = 80
+    #   virtualServiceHttpMatchUriPrefix             = "/"
+    #   gatewayTlsMode                               = "SIMPLE"
+    #   component                                    = "grafana"
+    #   gatewaySelector                              = "ingressgateway"
+    #   certificateNamespace                         = var.istioNamespace
+    #   certificateIssuerRefName                     = var.issuer_name_prod
+    #   namespace                                    = var.monitoringNamespace
+    #   gatewayName                                  = "istio-ingressgateway-grafana"
+    #   virtualServiceName                           = "istio-virtualservice-grafana"
+    #   secretName                                   = "grafana-${var.issuer_name_prod}"
+    #   hosts                                        = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   commonName                                   = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-grafana"
+    #   virtualServiceHttpRouteDestinationHost       = "grafana-community.${var.monitoringNamespace}.svc.cluster.local"
+    # },
+    # openwebui = {
+    #   virtualServiceHttpRouteDestinationPortNumber = 80
+    #   virtualServiceHttpMatchUriPrefix             = "/"
+    #   gatewayTlsMode                               = "SIMPLE"
+    #   component                                    = "openwebui"
+    #   gatewaySelector                              = "ingressgateway"
+    #   certificateNamespace                         = var.istioNamespace
+    #   certificateIssuerRefName                     = var.issuer_name_prod
+    #   namespace                                    = var.openWebuiNamespace
+    #   gatewayName                                  = "istio-ingressgateway-openwebui"
+    #   virtualServiceName                           = "istio-virtualservice-openwebui"
+    #   secretName                                   = "openwebui-${var.issuer_name_prod}"
+    #   hosts                                        = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   commonName                                   = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   virtualServiceHttpRouteDestinationHost       = "open-webui.${var.openWebuiNamespace}.svc.cluster.local"
+    #   virtualServiceGateways                       = "${var.openWebuiNamespace}/istio-ingressgateway-openwebui"
+    # },
+    # prometheus = {
+    #   virtualServiceHttpRouteDestinationPortNumber = 80
+    #   virtualServiceHttpMatchUriPrefix             = "/"
+    #   gatewayTlsMode                               = "SIMPLE"
+    #   component                                    = "prometheus"
+    #   gatewaySelector                              = "ingressgateway"
+    #   certificateNamespace                         = var.istioNamespace
+    #   certificateIssuerRefName                     = var.issuer_name_prod
+    #   namespace                                    = var.monitoringNamespace
+    #   gatewayName                                  = "istio-ingressgateway-prometheus"
+    #   virtualServiceName                           = "istio-virtualservice-prometheus"
+    #   secretName                                   = "prometheus-${var.issuer_name_prod}"
+    #   hosts                                        = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   commonName                                   = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-prometheus"
+    #   virtualServiceHttpRouteDestinationHost       = "prometheus-server.${var.monitoringNamespace}.svc.cluster.local"
+    # },
+    # headlamp = {
+    #   virtualServiceHttpRouteDestinationPortNumber = 80
+    #   virtualServiceHttpMatchUriPrefix             = "/"
+    #   gatewayTlsMode                               = "SIMPLE"
+    #   component                                    = "headlamp"
+    #   gatewaySelector                              = "ingressgateway"
+    #   namespace                                    = var.kubeNamespace
+    #   certificateNamespace                         = var.istioNamespace
+    #   certificateIssuerRefName                     = var.issuer_name_prod
+    #   gatewayName                                  = "istio-ingressgateway-headlamp"
+    #   virtualServiceName                           = "istio-virtualservice-headlamp"
+    #   secretName                                   = "headlamp-${var.issuer_name_prod}"
+    #   virtualServiceHttpRouteDestinationHost       = "headlamp.${var.kubeNamespace}.svc.cluster.local"
+    #   virtualServiceGateways                       = "${var.kubeNamespace}/istio-ingressgateway-headlamp"
+    #   commonName                                   = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   hosts                                        = "headlamp.${local.decoded_vault_yaml.cloudflare.zone}"
+    # }
   }
 
   knative = {

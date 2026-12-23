@@ -48,8 +48,10 @@ runcmd:
   - echo "backend kube-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option httpchk" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        http-check connect port 30021" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        http-check send meth GET uri /healthz/ready ver HTTP/1.1 hdr host istio-ingressgateway" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        http-check expect status 200" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option httpchk GET /healthz/ready" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ for config_worker_key, config_worker_value in config_worker }
   - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTP} check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -64,8 +66,10 @@ runcmd:
   - echo "backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        option httpchk" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        http-check connect port 30021" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        http-check send meth GET uri /healthz/ready ver HTTP/1.1 hdr host istio-ingressgateway" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        http-check expect status 200" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option httpchk GET /healthz/ready" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ for config_worker_key, config_worker_value in config_worker }
   - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTPS} check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
