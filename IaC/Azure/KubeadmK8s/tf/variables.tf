@@ -116,12 +116,6 @@ variable "zone" {
   default     = "k8sdemocluster.com"
 }
 
-variable "haproxy_keepalived_nodes" {
-  description = "The path to the file that will be created for the "
-  type        = string
-  default     = "roles/highAvailabilityProxy/files/"
-}
-
 variable "sealed_secrets_namespace" {
   description = "The namespace where all sealed-secrets resources will be deployed."
   type        = string

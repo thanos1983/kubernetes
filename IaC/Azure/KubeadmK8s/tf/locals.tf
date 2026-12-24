@@ -26,8 +26,20 @@ locals {
 
   security_rules = [
     {
-      name                       = "Allow-HAProxy-to-Istio-NodePorts"
+      name                       = "SSH-HHTP-HHTPS-KubeApi-HAProxyStats"
       priority                   = 100
+      description                = "SSH rule port 22 and Kube Api for port 6443, 80, 443, 9000."
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      source_address_prefix      = "*"
+      destination_address_prefix = "*"
+      destination_port_ranges    = ["22", "80", "443", "6443", "9000"]
+    },
+    {
+      name                       = "Allow-HAProxy-to-Istio-NodePorts"
+      priority                   = 200
       description                = "Allow HAProxy to Istio NodePorts."
       direction                  = "Inbound"
       access                     = "Allow"
@@ -37,30 +49,18 @@ locals {
       destination_port_ranges    = [var.kubeServerNodePortStatus, var.kubeServerNodePortHttp, var.kubeServerNodePortHttps]
       source_address_prefixes    = ["${local.haPoxyLoadBalancer.haProxyLbMaster.network_interface.ip_configuration.private_ip_address}/32", "${local.haPoxyLoadBalancer.haProxyLbSlave.network_interface.ip_configuration.private_ip_address}/32"]
     },
-    {
-      name                       = "SSH"
-      priority                   = 200
-      description                = "SSH rule port 22."
-      direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Tcp"
-      source_port_range          = "*"
-      source_address_prefix      = "*"
-      destination_address_prefix = "*"
-      destination_port_range     = "22"
-    },
-    {
-      name                       = "Deny-Internet-to-NodePorts"
-      priority                   = 4000
-      description                = "Deny Internet to NodePorts."
-      direction                  = "Inbound"
-      access                     = "Deny"
-      protocol                   = "*"
-      source_port_range          = "*"
-      destination_address_prefix = "*"
-      source_address_prefix       = "Internet"
-      destination_port_range      = "30000-32767"
-    }
+    # {
+    #   name                       = "Deny-Internet-to-NodePorts"
+    #   priority                   = 4000
+    #   description                = "Deny Internet to NodePorts."
+    #   direction                  = "Inbound"
+    #   access                     = "Deny"
+    #   protocol                   = "*"
+    #   source_port_range          = "*"
+    #   destination_address_prefix = "*"
+    #   source_address_prefix       = "Internet"
+    #   destination_port_range      = "30000-32767"
+    # }
   ]
 
   network = {

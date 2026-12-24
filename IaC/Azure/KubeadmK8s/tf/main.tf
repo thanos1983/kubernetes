@@ -138,7 +138,7 @@ module "project_nodes_public_ips" {
 }
 
 # Create DNS record for Knative domain(s) and Root domain(s)
-module "project_knative_dns_records" {
+module "project_dns_records" {
   source   = "git@github.com:thanos1983/terraform//Cloudflare/modules/DnsRecord"
   for_each = local.cloudFlareTypeDnsRecord
   ttl      = each.value.ttl
@@ -549,7 +549,7 @@ resource "terraform_data" "telemetry" {
     agent = true
     type  = "ssh"
     user  = var.username
-    host  = module.project_main_nodes["master01"].public_ip_address
+    host  = module.project_main_nodes["haProxyLbMaster"].public_ip_address
   }
 
   provisioner "local-exec" {
@@ -567,7 +567,7 @@ resource "terraform_data" "envoy_filter" {
     agent = true
     type  = "ssh"
     user  = var.username
-    host  = module.project_main_nodes["master01"].public_ip_address
+    host  = module.project_main_nodes["haProxyLbMaster"].public_ip_address
   }
 
   provisioner "local-exec" {
