@@ -15,5 +15,5 @@
   loop: "{{ lookup('ansible.builtin.dict', namespaces) }}"
   register: ns_result
   until: ns_result is succeeded
-  retries: 10
+  retries: 15
   delay: 15
