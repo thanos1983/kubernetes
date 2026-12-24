@@ -16,8 +16,8 @@ service:
     - name: status-port
       port: 15021
       protocol: TCP
-      nodePort: ${NODE_PORT_STATUS}
       targetPort: 15021
+      nodePort: ${NODE_PORT_STATUS}
     - name: http2
       port: 80
       protocol: TCP

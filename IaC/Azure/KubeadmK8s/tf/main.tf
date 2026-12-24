@@ -179,6 +179,19 @@ module "project_nodes_network_interfaces" {
   ip_forwarding_enabled          = each.value.network_interface.ip_forwarding_enabled
 }
 
+# Create necessary Azure Disk(s)
+module "project_azure_disks" {
+  source               = "git@github.com:thanos1983/terraform//Azure/modules/ManagedDisk"
+  for_each             = var.managedDisks
+  tags                 = var.tags
+  name                 = each.value.name
+  disk_size_gb         = each.value.disk_size_gb
+  create_option        = each.value.create_option
+  storage_account_type = each.value.storage_account_type
+  resource_group_name  = module.project_resource_group.name
+  location             = module.project_resource_group.location
+}
+
 # Create Load Balancer, Master and Worker node(s) - Linux Virtual Machine(s)
 module "project_main_nodes" {
   source   = "git@github.com:thanos1983/terraform//Azure/modules/LinuxVirtualMachine"
@@ -209,6 +222,9 @@ module "project_main_nodes" {
   availability_set_id          = module.project_nodes_availability_set.id
   custom_data                  = each.value.linux_virtual_machine.custom_data
   network_interface_ids        = [module.project_nodes_network_interfaces[each.key].id]
+  depends_on = [
+    module.project_azure_disks
+  ]
 }
 
 # Assign RBAC role for all worker nodes towards the Storage Account
@@ -230,19 +246,6 @@ module "project_k8s_ansible_playbook_load_balancer" {
   extra_vars = {
     ansible_user = var.username
   }
-}
-
-# Create necessary Azure Disk(s)
-module "project_azure_disks" {
-  source               = "git@github.com:thanos1983/terraform//Azure/modules/ManagedDisk"
-  for_each             = var.managedDisks
-  tags                 = var.tags
-  name                 = each.value.name
-  disk_size_gb         = each.value.disk_size_gb
-  create_option        = each.value.create_option
-  storage_account_type = each.value.storage_account_type
-  resource_group_name  = module.project_resource_group.name
-  location             = module.project_resource_group.location
 }
 
 # Extract kubernetes certificate key which is encrypted
@@ -551,6 +554,24 @@ resource "terraform_data" "telemetry" {
 
   provisioner "local-exec" {
     command = "kubectl apply -f ${path.module}/tracing/tracing.yaml --kubeconfig ${local.kubeConfigDestination}"
+  }
+
+  depends_on = [
+    module.project_k8s_cluster_helm_istio_cni_deployment
+  ]
+}
+
+# Apply envoy filter
+resource "terraform_data" "envoy_filter" {
+  connection {
+    agent = true
+    type  = "ssh"
+    user  = var.username
+    host  = module.project_main_nodes["master01"].public_ip_address
+  }
+
+  provisioner "local-exec" {
+    command = "kubectl apply -f ${path.module}/envoyFilter/envoyFilter.yaml --kubeconfig ${local.kubeConfigDestination}"
   }
 
   depends_on = [

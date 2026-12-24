@@ -26,88 +26,40 @@ locals {
 
   security_rules = [
     {
-      name                       = "SSH"
+      name                       = "Allow-HAProxy-to-Istio-NodePorts"
       priority                   = 100
+      description                = "Allow HAProxy to Istio NodePorts."
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      destination_address_prefix = "*"
+      source_port_range          = "*"
+      destination_port_ranges    = [var.kubeServerNodePortStatus, var.kubeServerNodePortHttp, var.kubeServerNodePortHttps]
+      source_address_prefixes    = ["${local.haPoxyLoadBalancer.haProxyLbMaster.network_interface.ip_configuration.private_ip_address}/32", "${local.haPoxyLoadBalancer.haProxyLbSlave.network_interface.ip_configuration.private_ip_address}/32"]
+    },
+    {
+      name                       = "SSH"
+      priority                   = 200
       description                = "SSH rule port 22."
       direction                  = "Inbound"
       access                     = "Allow"
       protocol                   = "Tcp"
-      source_address_prefix      = "*"
       source_port_range          = "*"
+      source_address_prefix      = "*"
       destination_address_prefix = "*"
       destination_port_range     = "22"
     },
     {
-      name                       = "kubeapiserver"
-      priority                   = 200
-      description                = "Kube API rule port 6443."
+      name                       = "Deny-Internet-to-NodePorts"
+      priority                   = 4000
+      description                = "Deny Internet to NodePorts."
       direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Tcp"
-      source_address_prefix      = "*"
+      access                     = "Deny"
+      protocol                   = "*"
       source_port_range          = "*"
       destination_address_prefix = "*"
-      destination_port_range     = "6443"
-    },
-    {
-      name                       = "ICMP"
-      priority                   = 300
-      description                = "ICMP rule."
-      direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Icmp"
-      source_address_prefix      = "*"
-      source_port_range          = "*"
-      destination_address_prefix = "*"
-      destination_port_range     = "*"
-    },
-    {
-      name                       = "HTTP"
-      priority                   = 400
-      description                = "HTTP rule port 80."
-      direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Tcp"
-      source_address_prefix      = "*"
-      source_port_range          = "*"
-      destination_address_prefix = "*"
-      destination_port_range     = "80"
-    },
-    {
-      name                       = "HTTPS"
-      priority                   = 500
-      description                = "HTTPS rule port 443."
-      direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Tcp"
-      source_address_prefix      = "*"
-      source_port_range          = "*"
-      destination_address_prefix = "*"
-      destination_port_range     = "443"
-    },
-    {
-      name                       = "NodePorts"
-      priority                   = 600
-      description                = "NodePorts rule port range 30000-32767."
-      direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Tcp"
-      source_address_prefix      = "*"
-      source_port_range          = "*"
-      destination_address_prefix = "*"
-      destination_port_range     = "30000-32767"
-    },
-    {
-      name                       = "HAProxy_Stats"
-      priority                   = 700
-      description                = "Exposing port 9000 for HAProxy Stats page."
-      direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Tcp"
-      source_address_prefix      = "*"
-      source_port_range          = "*"
-      destination_address_prefix = "*"
-      destination_port_range     = "9000"
+      source_address_prefix       = "Internet"
+      destination_port_range      = "30000-32767"
     }
   ]
 
@@ -128,12 +80,6 @@ locals {
     haProxyLbMaster = {
       tags = ["highAvailabilityProxy"]
       # tags = ["ping"]
-      keepalived = {
-        filename          = "${path.module}/${var.haproxy_keepalived_nodes}/keepalivedPrime.cfg"
-        state             = "MASTER"
-        priority          = 255
-        ip_addrs_of_peers = ["10.240.0.12"]
-      }
       public_ip = {
         sku               = "Standard"
         name              = "haProxyMaster-ip"
@@ -184,12 +130,6 @@ locals {
     haProxyLbSlave = {
       tags = ["highAvailabilityProxy"]
       # tags = ["ping"]
-      keepalived = {
-        filename          = "${path.module}/${var.haproxy_keepalived_nodes}/keepalivedPrime.cfg"
-        state             = "SLAVE"
-        priority          = 255
-        ip_addrs_of_peers = ["10.240.0.13"]
-      }
       public_ip = {
         sku               = "Standard"
         name              = "haProxySlave-ip"
@@ -202,7 +142,7 @@ locals {
         ip_configuration = {
           name                          = "primary"
           private_ip_address_allocation = "Static"
-          private_ip_address            = "10.240.0.14"
+          private_ip_address            = "10.240.0.12"
         }
       }
       linux_virtual_machine = {
@@ -255,7 +195,7 @@ locals {
         ip_configuration = {
           name                          = "primary"
           private_ip_address_allocation = "Static"
-          private_ip_address            = "10.240.0.15"
+          private_ip_address            = "10.240.0.13"
         }
       }
       linux_virtual_machine = {
@@ -289,7 +229,7 @@ locals {
         ip_configuration = {
           name                          = "primary"
           private_ip_address_allocation = "Static"
-          private_ip_address            = "10.240.0.16"
+          private_ip_address            = "10.240.0.14"
         }
       }
       linux_virtual_machine = {
@@ -323,7 +263,7 @@ locals {
         ip_configuration = {
           name                          = "primary"
           private_ip_address_allocation = "Static"
-          private_ip_address            = "10.240.0.17"
+          private_ip_address            = "10.240.0.15"
         }
       }
       linux_virtual_machine = {
@@ -360,7 +300,7 @@ locals {
         ip_configuration = {
           name                          = "primary"
           private_ip_address_allocation = "Static"
-          private_ip_address            = "10.240.0.18"
+          private_ip_address            = "10.240.0.16"
         }
       }
       linux_virtual_machine = {
@@ -394,7 +334,7 @@ locals {
         ip_configuration = {
           name                          = "primary"
           private_ip_address_allocation = "Static"
-          private_ip_address            = "10.240.0.19"
+          private_ip_address            = "10.240.0.17"
         }
       }
       linux_virtual_machine = {
@@ -989,7 +929,7 @@ locals {
           NODE_PORT_HTTP   = var.kubeServerNodePortHttp
           NODE_PORT_HTTPS  = var.kubeServerNodePortHttps
           NODE_PORT_STATUS = var.kubeServerNodePortStatus
-          EXTERNAL_IPS = [module.project_nodes_public_ips["haProxyLbMaster"].ip_address, module.project_nodes_public_ips["haProxyLbSlave"].ip_address]
+          EXTERNAL_IPS     = [module.project_nodes_public_ips["haProxyLbMaster"].ip_address, module.project_nodes_public_ips["haProxyLbSlave"].ip_address]
         })
       ]
     }
@@ -1434,91 +1374,6 @@ locals {
     }
   }
 }
-
-#   nsg_rules_master_nodes = [
-#     {
-#       name                       = "SSH"
-#       priority                   = 100
-#       description                = "SSH rule port 22."
-#       direction                  = "Inbound"
-#       access                     = "Allow"
-#       protocol                   = "Tcp"
-#       source_address_prefix      = "*"
-#       source_port_range          = "*"
-#       destination_address_prefix = "*"
-#       destination_port_range     = "22"
-#       }, {
-#       name                       = "kubeapiserver"
-#       priority                   = 200
-#       description                = "Kube API rule port 6443."
-#       direction                  = "Inbound"
-#       access                     = "Allow"
-#       protocol                   = "Tcp"
-#       source_address_prefix      = "*"
-#       source_port_range          = "*"
-#       destination_address_prefix = "*"
-#       destination_port_range     = "6443"
-#       }, {
-#       name                       = "kubeapiserver"
-#       priority                   = 300
-#       description                = "Kube port range 2379-2380."
-#       direction                  = "Inbound"
-#       access                     = "Allow"
-#       protocol                   = "Tcp"
-#       source_address_prefix      = "*"
-#       source_port_range          = "*"
-#       destination_address_prefix = "*"
-#       destination_port_range     = "2379-2380"
-#       }, {
-#       name                       = "kubeapiserver"
-#       priority                   = 400
-#       description                = "Kube port range 10250-10251."
-#       direction                  = "Inbound"
-#       access                     = "Allow"
-#       protocol                   = "Tcp"
-#       source_address_prefix      = "*"
-#       source_port_range          = "*"
-#       destination_address_prefix = "*"
-#       destination_port_range     = "10250-10251"
-#     }
-#   ]
-#
-#   nsg_rules_worker_nodes = [
-#     {
-#       name                       = "SSH"
-#       priority                   = 100
-#       description                = "SSH rule port 22."
-#       direction                  = "Inbound"
-#       access                     = "Allow"
-#       protocol                   = "Tcp"
-#       source_address_prefix      = "*"
-#       source_port_range          = "*"
-#       destination_address_prefix = "*"
-#       destination_port_range     = "22"
-#       }, {
-#       name                       = "kubeapiclient"
-#       priority                   = 200
-#       description                = "Kube API rule port 10250."
-#       direction                  = "Inbound"
-#       access                     = "Allow"
-#       protocol                   = "Icmp"
-#       source_address_prefix      = "*"
-#       source_port_range          = "*"
-#       destination_address_prefix = "*"
-#       destination_port_range     = "10250"
-#       }, {
-#       name                       = "kubeapiclient"
-#       priority                   = 300
-#       description                = "Kube port range 30000-32767."
-#       direction                  = "Inbound"
-#       access                     = "Allow"
-#       protocol                   = "Tcp"
-#       source_address_prefix      = "*"
-#       source_port_range          = "*"
-#       destination_address_prefix = "*"
-#       destination_port_range     = "30000-32767"
-#     }
-#   ]
 
 # User permissions
 data "azurerm_client_config" "current" {}

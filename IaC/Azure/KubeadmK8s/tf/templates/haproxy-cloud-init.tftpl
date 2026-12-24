@@ -54,7 +54,7 @@ runcmd:
   - echo "        http-check expect status 200" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ for config_worker_key, config_worker_value in config_worker }
-  - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTP} check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTP} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ endfor }
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "frontend k8s-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -72,7 +72,7 @@ runcmd:
   - echo "        http-check expect status 200" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ for config_worker_key, config_worker_value in config_worker }
-  - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTPS} check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTPS} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ endfor }
   - systemctl daemon-reload
   - systemctl restart haproxy.service
