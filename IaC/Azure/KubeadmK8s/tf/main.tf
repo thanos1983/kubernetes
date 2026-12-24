@@ -274,7 +274,7 @@ resource "terraform_data" "prime_master_node" {
 
   provisioner "remote-exec" {
     inline = [
-      "sudo kubeadm init --upload-certs --control-plane-endpoint=${var.zone} --apiserver-bind-port=${var.kubeServerApiServerBindPort} --certificate-key=${data.external.certs.result.certs} --cri-socket=${var.criSocket} --pod-network-cidr=${var.podNetworkCidr} --service-cidr=${var.serviceCidr}"
+      "sudo kubeadm init --upload-certs --control-plane-endpoint=${local.decoded_vault_yaml.cloudflare.zone} --apiserver-bind-port=${var.kubeServerApiServerBindPort} --certificate-key=${data.external.certs.result.certs} --cri-socket=${var.criSocket} --pod-network-cidr=${var.podNetworkCidr} --service-cidr=${var.serviceCidr}"
     ]
   }
   depends_on = [

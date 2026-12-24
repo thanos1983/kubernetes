@@ -1013,9 +1013,9 @@ locals {
       set              = []
       values = [
         templatefile("${path.module}/helmExternalDnsValues/cloudflare.yaml.tpl", {
-          zone                         = var.zone
           cloudflare_secretKeyRef_key  = var.cloudflare_secretKeyRef_key
           cloudflare_secretKeyRef_name = var.cloudflare_secretKeyRef_name
+          zone                         = local.decoded_vault_yaml.cloudflare.zone
           txtOwnerId                   = local.decoded_vault_yaml.cloudflare.zone_id
         })
       ]

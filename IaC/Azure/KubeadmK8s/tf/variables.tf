@@ -110,12 +110,6 @@ variable "replayable" {
   default     = false
 }
 
-variable "zone" {
-  description = "The DNS zone name which will be added."
-  type        = string
-  default     = "k8sdemocluster.com"
-}
-
 variable "sealed_secrets_namespace" {
   description = "The namespace where all sealed-secrets resources will be deployed."
   type        = string
