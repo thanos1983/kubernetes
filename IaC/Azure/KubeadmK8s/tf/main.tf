@@ -561,24 +561,6 @@ resource "terraform_data" "telemetry" {
   ]
 }
 
-# Apply envoy filter
-resource "terraform_data" "envoy_filter" {
-  connection {
-    agent = true
-    type  = "ssh"
-    user  = var.username
-    host  = module.project_main_nodes["haProxyLbMaster"].public_ip_address
-  }
-
-  provisioner "local-exec" {
-    command = "kubectl apply -f ${path.module}/envoyFilter/envoyFilter.yaml --kubeconfig ${local.kubeConfigDestination}"
-  }
-
-  depends_on = [
-    module.project_k8s_cluster_helm_istio_cni_deployment
-  ]
-}
-
 # Applying helm istio gateway deployment
 module "project_k8s_cluster_helm_istio_gateway_deployment" {
   source            = "git@github.com:thanos1983/terraform//Helm/modules/Release"

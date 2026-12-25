@@ -5,6 +5,10 @@ kind: DaemonSet
 autoscaling:
   enabled: false
 
+# Applying the PROXY protocol only to your specific ingress gateway release
+podAnnotations:
+  proxy.istio.io/config: '{"gatewayTopology" : { "proxyProtocol": {} }}'
+
 service:
   type: NodePort
   externalIPs:

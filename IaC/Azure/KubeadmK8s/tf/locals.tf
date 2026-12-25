@@ -49,18 +49,18 @@ locals {
       destination_port_ranges    = [var.kubeServerNodePortStatus, var.kubeServerNodePortHttp, var.kubeServerNodePortHttps]
       source_address_prefixes    = ["${local.haPoxyLoadBalancer.haProxyLbMaster.network_interface.ip_configuration.private_ip_address}/32", "${local.haPoxyLoadBalancer.haProxyLbSlave.network_interface.ip_configuration.private_ip_address}/32"]
     },
-    # {
-    #   name                       = "Deny-Internet-to-NodePorts"
-    #   priority                   = 4000
-    #   description                = "Deny Internet to NodePorts."
-    #   direction                  = "Inbound"
-    #   access                     = "Deny"
-    #   protocol                   = "*"
-    #   source_port_range          = "*"
-    #   destination_address_prefix = "*"
-    #   source_address_prefix       = "Internet"
-    #   destination_port_range      = "30000-32767"
-    # }
+    {
+      name                       = "Deny-Internet-to-NodePorts"
+      priority                   = 4000
+      description                = "Deny Internet to NodePorts."
+      direction                  = "Inbound"
+      access                     = "Deny"
+      protocol                   = "*"
+      source_port_range          = "*"
+      destination_address_prefix = "*"
+      source_address_prefix       = "Internet"
+      destination_port_range      = "30000-32767"
+    }
   ]
 
   network = {
