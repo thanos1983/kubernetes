@@ -33,5 +33,3 @@
             hosts:
               - "{{ hosts }}"
     kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
-  connection: local
-  delegate_to: localhost

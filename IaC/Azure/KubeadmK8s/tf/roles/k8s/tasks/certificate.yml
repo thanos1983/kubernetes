@@ -20,5 +20,3 @@
           kind: Issuer
           name: "{{ certificateIssuerRefName }}"
     kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
-  connection: local
-  delegate_to: localhost

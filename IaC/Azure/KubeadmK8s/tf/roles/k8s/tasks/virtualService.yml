@@ -4,5 +4,3 @@
   kubernetes.core.k8s:
     template: "{{ role_path }}/templates/virtualService.yaml.j2"
     kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
-  connection: local
-  delegate_to: localhost
