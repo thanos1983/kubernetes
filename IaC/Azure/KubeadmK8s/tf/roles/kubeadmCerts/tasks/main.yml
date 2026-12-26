@@ -1,0 +1,6 @@
+---
+# tasks file for IaC/Azure/KubeadmK8s/tf/roles/kubeadmCerts
+- name: Create Cert Key for k8s Cluster
+  ansible.builtin.include_role:
+    name: k8s
+    tasks_from: kubeadmCerts

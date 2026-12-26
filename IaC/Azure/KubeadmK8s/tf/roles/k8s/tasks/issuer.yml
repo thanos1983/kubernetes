@@ -27,5 +27,3 @@
                   - "{{ domain }}"
     kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
   loop: "{{ lookup('ansible.builtin.dict', certManager) }}"
-  connection: local
-  delegate_to: localhost

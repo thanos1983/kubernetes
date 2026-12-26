@@ -236,13 +236,28 @@ module "project_rbac_worker_nodes" {
   principal_id         = module.project_main_nodes[each.key].identity[0].principal_id
 }
 
-# Ansible role to wait for HAProxy node(s) to become available
-module "project_k8s_ansible_playbook_load_balancer" {
+# Create Kubeadm certs for cluster initialization
+module "project_k8s_ansible_playbook_generate_certs" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
   playbook   = var.playbook
   replayable = var.replayable
-  tags       = local.haPoxyLoadBalancer.haProxyLbMaster.tags
-  name       = module.project_main_nodes["haProxyLbMaster"].public_ip_address
+  tags       = ["kubeadmCerts"]
+  name       = var.ansible_hostname
+  extra_vars = {
+    ansible_user       = var.username
+    ansible_hostname   = var.ansible_hostname
+    ansible_connection = var.ansible_connection
+  }
+}
+
+# Ansible role to wait for HAProxy node(s) to become available
+module "project_k8s_ansible_playbook_load_balancer" {
+  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
+  for_each   = local.haPoxyLoadBalancer
+  playbook   = var.playbook
+  replayable = var.replayable
+  tags       = each.value.tags
+  name       = module.project_main_nodes[each.key].public_ip_address
   extra_vars = {
     ansible_user = var.username
   }
@@ -389,14 +404,16 @@ module "project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
   playbook   = var.playbook
   replayable = var.replayable
+  name       = var.ansible_hostname
   tags       = ["k8sPrerequisites"]
-  name       = module.project_main_nodes["haProxyLbMaster"].public_ip_address
   extra_vars = {
     faasNamespace                = var.faasNamespace
     azureDiskCsiDriverNamespace  = var.kubeNamespace
     istioNamespace               = var.istioNamespace
     secretNameTempo              = var.tempoSecretName
+    ansible_hostname             = var.ansible_hostname
     openWebuiNamespace           = var.openWebuiNamespace
+    ansible_connection           = var.ansible_connection
     monitoringNamespace          = var.monitoringNamespace
     certManagerNamespace         = var.certManagerNamespace
     secretNameAzureDiskCsiDriver = var.cloudConfigSecretName
@@ -472,8 +489,10 @@ module "project_ansible_playbook_k8s_persistent_storage" {
   playbook   = var.playbook
   tags       = ["k8sStorage"]
   replayable = var.replayable
-  name       = module.project_main_nodes["haProxyLbMaster"].public_ip_address
+  name       = var.ansible_hostname
   extra_vars = {
+    ansible_hostname      = var.ansible_hostname
+    ansible_connection    = var.ansible_connection
     kubeConfigDestination = local.kubeConfigDestination
     persistentStorage     = jsonencode(local.persistentStorage)
   }
@@ -706,13 +725,15 @@ module "project_k8s_ansible_playbook_cert_manager_issuer" {
   playbook   = var.playbook
   tags       = ["k8sIssuer"]
   replayable = var.replayable
-  name       = module.project_main_nodes["haProxyLbMaster"].public_ip_address
+  name       = var.ansible_hostname
   extra_vars = {
     ansible_user          = var.username
     issuerNamespace       = var.istioNamespace
+    ansible_hostname      = var.ansible_hostname
     acme_email            = var.CLOUDFLARE_EMAIL
     issuer_name_prod      = var.issuer_name_prod
     issuer_name_stage     = var.issuer_name_stage
+    ansible_connection    = var.ansible_connection
     kubeConfigDestination = local.kubeConfigDestination
     secretKeyRef          = var.cloudflare_secretKeyRef_key
     secretName            = var.cloudflare_secretKeyRef_name
@@ -739,10 +760,12 @@ module "project_k8s_deploy_knative_operator_manifests" {
   tags       = ["knative"]
   playbook   = var.playbook
   replayable = var.replayable
-  name       = module.project_main_nodes["haProxyLbMaster"].public_ip_address
+  name       = var.ansible_hostname
   extra_vars = {
     domain                   = local.knativeDomain
+    ansible_hostname         = var.ansible_hostname
     knativeServingName       = var.knativeServingName
+    ansible_connection       = var.ansible_connection
     knativeEventingName      = var.knativeEventingName
     kubeConfigDestination    = local.kubeConfigDestination
     knativeServingNamespace  = var.knativeServingNamespace
@@ -759,17 +782,19 @@ module "project_k8s_deploy_knative_operator_manifests" {
 # Create GW Routes
 module "project_k8s_istio_gw_routes" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  name       = module.project_main_nodes["haProxyLbMaster"].public_ip_address
   playbook   = var.playbook
   replayable = var.replayable
   tags       = ["IstioGWRoutes"]
   for_each   = local.istioGateway
+  name       = var.ansible_hostname
   extra_vars = {
     hosts                                        = each.value.hosts
+    ansible_hostname                             = var.ansible_hostname
     component                                    = each.value.component
     namespace                                    = each.value.namespace
     secretName                                   = each.value.secretName
     commonName                                   = each.value.commonName
+    ansible_connection                           = var.ansible_connection
     kubernetesVersion                            = var.kubernetes_version
     gatewayName                                  = each.value.gatewayName
     gatewayTlsMode                               = each.value.gatewayTlsMode

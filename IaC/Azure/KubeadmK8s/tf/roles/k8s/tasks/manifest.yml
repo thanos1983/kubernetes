@@ -1,8 +1,6 @@
 ---
 # tasks file for IaCaKs/tf/roles/knative manifest
 - name: Apply Knative Operator Manifest File to the Cluster
-  connection: local
-  delegate_to: localhost
   kubernetes.core.k8s:
     state: present
     src: "{{ src }}"

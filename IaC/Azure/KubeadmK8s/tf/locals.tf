@@ -58,8 +58,8 @@ locals {
       protocol                   = "*"
       source_port_range          = "*"
       destination_address_prefix = "*"
-      source_address_prefix       = "Internet"
-      destination_port_range      = "30000-32767"
+      source_address_prefix      = "Internet"
+      destination_port_range     = "30000-32767"
     }
   ]
 

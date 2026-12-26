@@ -453,3 +453,15 @@ variable "ARM_SUBSCRIPTION_ID_STATE_FILE" {
   description = "The Subscription ID which should be used for the state file."
   type        = string
 }
+
+variable "ansible_hostname" {
+  description = "When you try to reference a localhost and you don’t have it defined in inventory, Ansible will create an implicit one for you."
+  type        = string
+  default     = "localhost"
+}
+
+variable "ansible_connection" {
+  description = "Tells Ansible to run tasks directly on the control node instead of opening an SSH connection."
+  type        = string
+  default     = "local"
+}

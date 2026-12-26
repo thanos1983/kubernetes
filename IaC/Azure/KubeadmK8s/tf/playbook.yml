@@ -13,17 +13,11 @@
       tags: [ k8sIssuer ]
     - role: k8sStorage
       tags: [ k8sStorage ]
+    - role: kubeadmCerts
+      tags: [ kubeadmCerts ]
     - role: IstioGWRoutes
       tags: [ IstioGWRoutes ]
-    - role: k8sWorkerNodes
-      tags: [ k8sWorkerNodes ]
     - role: k8sPrerequisites
       tags: [ k8sPrerequisites ]
-    - role: k8sPrimeMasterNode
-      tags: [ k8sPrimeMasterNode ]
     - role: highAvailabilityProxy
       tags: [ highAvailabilityProxy ]
-    - role: k8sAzureDiskCsiDriver
-      tags: [ k8sAzureDiskCsiDriver ]
-    - role: k8sSecondaryMasterNodes
-      tags: [ k8sSecondaryMasterNodes ]

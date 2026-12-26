@@ -19,5 +19,3 @@
 
     - name: Load Cert Key from File
       ansible.builtin.include_tasks: customCertKeyExtract.yml
-  delegate_to: localhost
-  connection: local

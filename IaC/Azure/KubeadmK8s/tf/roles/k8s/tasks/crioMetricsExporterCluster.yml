@@ -5,5 +5,3 @@
     state: present
     src: "{{ crio.metrics.url }}"
     kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
-  connection: local
-  delegate_to: localhost
