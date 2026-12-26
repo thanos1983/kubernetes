@@ -1,3 +1,4 @@
+from diagrams.saas.cdn import Cloudflare
 from diagrams import Diagram, Cluster, Edge
 from diagrams.onprem.network import Haproxy
 from diagrams.k8s.infra import Master, Node, ETCD
@@ -10,18 +11,24 @@ with (((Diagram("High Level Design - Azure custom K8s Infrastructure",
                 filename="hldExternalEtcdInfra",
                 graph_attr={"bgcolor": "transparent"})))):
     with Cluster("Azure Resources"):
-        publicIp = PublicIpAddresses("Public IP")
-        lb = Haproxy("HAProxy LB")
+        dnsPrime = Cloudflare("DNS Prime IP")
+        dnsSecondary = Cloudflare("DNS Secondary IP")
+
+        lbPrime = Haproxy("HAProxy LB Prime")
+        lbSecondary = Haproxy("HAProxy LB Secondary")
 
         with Cluster("Master Node(s) Cluster"):
-            masterNodes = [Master("Control Plane 3rd"),
-                           Master("Control Plane 2nd"),
-                           Master("Control Plane 1st")]
+            masterNodes = [Master("Control Plane Sec. Rep."),
+                           Master("Control Plane Prim. Rep."),
+                           Master("Control Plane Ter. Rep.")]
 
-        with Cluster("ETCD Node(s) Cluster"):
-            etcdNodes = [ETCD("ETCD 3rd"),
-                         ETCD("ETCD 2nd"),
-                         ETCD("ETCD 1st")]
+        with Cluster("ETCD Node(s) External Cluster"):
+            etcdNodesPrimary = ETCD("ETCD Primary Rep.")
+            etcdNodesSecondary = ETCD("ETCD Secondary Rep.")
+            etcdNodesTertiary = ETCD("ETCD Tertiary Rep.")
+
+            etcdNodesPrimary >> Edge(color="black", style="dashed") << etcdNodesSecondary
+            etcdNodesSecondary >> Edge(color="black", style="dashed") << etcdNodesTertiary
 
         with Cluster("Worker Node(s)"):
             workerNodes = [Node("Worker Nth"),
@@ -38,8 +45,12 @@ with (((Diagram("High Level Design - Azure custom K8s Infrastructure",
     persistentVolume >> Edge(color="darkblue", style="dashed") >> persistentVolumeClaim
     persistentVolumeClaim >> Edge(color="darkblue", style="dashed") << workerNodes
 
-    publicIp >> Edge(color="darkblue", style="dashed") << lb
-    workerNodes >> Edge(color="darkblue", style="dashed") << lb
+    dnsPrime >> Edge(color="darkblue", style="dashed") << lbPrime
+    workerNodes >> Edge(color="darkblue", style="dashed") << lbPrime
 
-    lb >> Edge(color="darkblue", style="dashed") << masterNodes
-    lb >> Edge(color="darkblue", style="dashed") << etcdNodes
+    dnsSecondary >> Edge(color="darkblue", style="dashed") << lbSecondary
+    workerNodes >> Edge(color="darkblue", style="dashed") << lbSecondary
+
+    lbPrime >> Edge(color="darkblue", style="dashed") << masterNodes
+    lbSecondary >> Edge(color="darkblue", style="dashed") << masterNodes
+    masterNodes >> Edge(color="darkblue", style="dashed") << etcdNodesPrimary
