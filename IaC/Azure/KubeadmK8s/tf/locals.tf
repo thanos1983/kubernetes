@@ -508,6 +508,10 @@ locals {
         {
           name  = "cni.exclusive"
           value = false
+        },
+        {
+          name  = "ipam.operator.clusterPoolIPv4PodCIDRList"
+          value = "{${var.podNetworkCidr}}"
         }
       ]
       values = []
