@@ -23,7 +23,7 @@ runcmd:
   - echo "        stats uri ${HAPROXY_STATS_URI_PATH}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        stats show-modules" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        stats refresh ${HAPROXY_STATS_WEB_PAGE_REFRESH_RATE}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stats auth ${ HAPROXY_USERNAME }:${ HAPROXY_PASSWORD }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stats auth ${HAPROXY_USERNAME}:${HAPROXY_PASSWORD}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "frontend k8s-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -31,11 +31,9 @@ runcmd:
   - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        timeout client 10m" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # Whitelist internal cluster/admin IPs" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        acl trusted_admin src 10.240.0.0/16 127.0.0.1" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        acl trusted_admin src ${join(" ", values(merge(config_master, config_worker)))}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection accept if trusted_admin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # Track and rate-limit external IPs hitting the K8s API" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection track-sc0 src table st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection reject if { sc_get_gpc0(0) gt 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 20 } { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -57,13 +55,10 @@ runcmd:
   - echo "        bind :80" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # 1. Track the client IP in the shared stick table" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection track-sc0 src table st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # 2. Reject immediately if the IP was previously flagged as an abuser" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection reject if { sc_get_gpc0(0) gt 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # 3. Flag and reject if IP opens > 30 connections in 10s OR > 50 concurrent connections" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        acl abuse_rate sc_conn_rate(0) gt 30" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        acl abuse_cur  sc_conn_cur(0) gt 50" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection reject if abuse_rate { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -88,13 +83,10 @@ runcmd:
   - echo "        bind :443" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # 1. Track the client IP in the shared stick table" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection track-sc0 src table st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # 2. Reject immediately if the IP was previously flagged as an abuser" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection reject if { sc_get_gpc0(0) gt 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # 3. Flag and reject if IP opens > 30 connections in 10s OR > 50 concurrent connections" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        acl abuse_rate sc_conn_rate(0) gt 30" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        acl abuse_cur  sc_conn_cur(0) gt 50" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection reject if abuse_rate { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -114,7 +106,6 @@ runcmd:
   - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTPS} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ endfor }
   - echo "backend st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        # Track IPv4 and IPv6 addresses, expire entries after 60s of inactivity" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        stick-table type ipv6 size 1m expire 60s store conn_rate(10s),conn_cur,gpc0" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - systemctl daemon-reload
   - systemctl restart haproxy.service
