@@ -29,14 +29,15 @@ runcmd:
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        bind :${APISERVER_BIND_PORT}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        timeout client 10m" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        timeout client 1h" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        acl trusted_admin src ${join(" ", values(merge(config_master, config_worker)))}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        acl trusted_admin src 10.240.0.0/16 10.244.0.0/16 127.0.0.1" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection accept if trusted_admin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection track-sc0 src table st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        tcp-request connection track-sc0 src" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        tcp-request connection reject if { sc_get_gpc0(0) gt 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 20 } { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 150 } { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default_backend kube-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -44,7 +45,8 @@ runcmd:
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        option tcp-check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        timeout client 10m" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        timeout server 1h" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        timeout tunnel 1h" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ for config_master_key, config_master_value in config_master }
   - echo "        server ${config_master_key} ${config_master_value}:${APISERVER_BIND_PORT} check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -54,15 +56,14 @@ runcmd:
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        bind :80" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        timeout client 10m" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection track-sc0 src table st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        tcp-request connection track-sc0 src" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 1000 } || { sc_conn_cur(0) gt 500 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if { sc_get_gpc0(0) gt 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        default_backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        acl abuse_rate sc_conn_rate(0) gt 30" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        acl abuse_cur  sc_conn_cur(0) gt 50" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if abuse_rate { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if abuse_cur  { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default_backend kube-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -82,15 +83,11 @@ runcmd:
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        bind :443" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        timeout client 10m" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection track-sc0 src table st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if { sc_get_gpc0(0) gt 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        acl abuse_rate sc_conn_rate(0) gt 30" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        acl abuse_cur  sc_conn_cur(0) gt 50" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if abuse_rate { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if abuse_cur  { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        tcp-request connection track-sc0 src" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
+  - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 1000 } || { sc_conn_cur(0) gt 500 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default_backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
@@ -105,7 +102,5 @@ runcmd:
 %{ for config_worker_key, config_worker_value in config_worker }
   - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTPS} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
 %{ endfor }
-  - echo "backend st_ddos_protection" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stick-table type ipv6 size 1m expire 60s store conn_rate(10s),conn_cur,gpc0" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - systemctl daemon-reload
   - systemctl restart haproxy.service
