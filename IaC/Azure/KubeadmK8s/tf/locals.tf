@@ -65,11 +65,11 @@ locals {
 
   network = {
     virtual_network = {
-      address_space = ["10.240.0.0/16"]
+      address_space = [var.virtualNetworkRange]
       name          = "k8s-${var.environment}-vnet"
       subnet = {
         k8s = {
-          address_prefixes = ["10.240.0.0/16"]
+          address_prefixes = [var.k8sNodesSubnetRange]
           name             = "k8sNodesSubnet"
         }
       }
@@ -99,12 +99,15 @@ locals {
         name = "linuxHaProxyMaster"
         size = "Standard_B2als_v2"
         custom_data = base64encode(templatefile("${path.module}/templates/haproxy-cloud-init.tftpl", {
+          SERVICECIDR                         = var.serviceCidr
+          PODNETWORKCIDR                      = var.podNetworkCidr
+          K8SNODESSUBNETRANGE                 = var.k8sNodesSubnetRange
           HAPROXY_STATS_URI_PATH              = var.haProxyStatsUriPath
           HAPROXY_STATS_BIND_PORT             = var.haProxyStatsBindPort
           NODE_PORT_HTTP                      = var.kubeServerNodePortHttp
           NODE_PORT_HTTPS                     = var.kubeServerNodePortHttps
-          NODE_PORT_STATUS                    = var.kubeServerNodePortStatus
           HAPROXY_STATS_WEB_PAGE_REFRESH_RATE = var.haProxyStatsRefreshRate
+          NODE_PORT_STATUS                    = var.kubeServerNodePortStatus
           APISERVER_BIND_PORT                 = var.kubeServerApiServerBindPort
           HAPROXY_USERNAME                    = local.decoded_vault_yaml.monitoring.haproxy.username
           HAPROXY_PASSWORD                    = local.decoded_vault_yaml.monitoring.haproxy.password
@@ -149,12 +152,14 @@ locals {
         name = "linuxHaProxySlave"
         size = "Standard_B2als_v2"
         custom_data = base64encode(templatefile("${path.module}/templates/haproxy-cloud-init.tftpl", {
+          SERVICECIDR                         = var.serviceCidr
+          PODNETWORKCIDR                      = var.podNetworkCidr
           HAPROXY_STATS_URI_PATH              = var.haProxyStatsUriPath
           HAPROXY_STATS_BIND_PORT             = var.haProxyStatsBindPort
           NODE_PORT_HTTP                      = var.kubeServerNodePortHttp
           NODE_PORT_HTTPS                     = var.kubeServerNodePortHttps
-          NODE_PORT_STATUS                    = var.kubeServerNodePortStatus
           HAPROXY_STATS_WEB_PAGE_REFRESH_RATE = var.haProxyStatsRefreshRate
+          NODE_PORT_STATUS                    = var.kubeServerNodePortStatus
           APISERVER_BIND_PORT                 = var.kubeServerApiServerBindPort
           HAPROXY_USERNAME                    = local.decoded_vault_yaml.monitoring.haproxy.username
           HAPROXY_PASSWORD                    = local.decoded_vault_yaml.monitoring.haproxy.password
@@ -1314,40 +1319,40 @@ locals {
     #   virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-grafana"
     #   virtualServiceHttpRouteDestinationHost       = "grafana-community.${var.monitoringNamespace}.svc.cluster.local"
     # },
-    # openwebui = {
-    #   virtualServiceHttpRouteDestinationPortNumber = 80
-    #   virtualServiceHttpMatchUriPrefix             = "/"
-    #   gatewayTlsMode                               = "SIMPLE"
-    #   component                                    = "openwebui"
-    #   gatewaySelector                              = "ingressgateway"
-    #   certificateNamespace                         = var.istioNamespace
-    #   certificateIssuerRefName                     = var.issuer_name_prod
-    #   namespace                                    = var.openWebuiNamespace
-    #   gatewayName                                  = "istio-ingressgateway-openwebui"
-    #   virtualServiceName                           = "istio-virtualservice-openwebui"
-    #   secretName                                   = "openwebui-${var.issuer_name_prod}"
-    #   hosts                                        = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
-    #   commonName                                   = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
-    #   virtualServiceHttpRouteDestinationHost       = "open-webui.${var.openWebuiNamespace}.svc.cluster.local"
-    #   virtualServiceGateways                       = "${var.openWebuiNamespace}/istio-ingressgateway-openwebui"
-    # },
-    prometheus = {
+    openwebui = {
       virtualServiceHttpRouteDestinationPortNumber = 80
       virtualServiceHttpMatchUriPrefix             = "/"
       gatewayTlsMode                               = "SIMPLE"
-      component                                    = "prometheus"
+      component                                    = "openwebui"
       gatewaySelector                              = "ingressgateway"
       certificateNamespace                         = var.istioNamespace
       certificateIssuerRefName                     = var.issuer_name_prod
-      namespace                                    = var.monitoringNamespace
-      gatewayName                                  = "istio-ingressgateway-prometheus"
-      virtualServiceName                           = "istio-virtualservice-prometheus"
-      secretName                                   = "prometheus-${var.issuer_name_prod}"
-      hosts                                        = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
-      commonName                                   = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
-      virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-prometheus"
-      virtualServiceHttpRouteDestinationHost       = "prometheus-server.${var.monitoringNamespace}.svc.cluster.local"
+      namespace                                    = var.openWebuiNamespace
+      gatewayName                                  = "istio-ingressgateway-openwebui"
+      virtualServiceName                           = "istio-virtualservice-openwebui"
+      secretName                                   = "openwebui-${var.issuer_name_prod}"
+      hosts                                        = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+      commonName                                   = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceHttpRouteDestinationHost       = "open-webui.${var.openWebuiNamespace}.svc.cluster.local"
+      virtualServiceGateways                       = "${var.openWebuiNamespace}/istio-ingressgateway-openwebui"
     },
+    # prometheus = {
+    #   virtualServiceHttpRouteDestinationPortNumber = 80
+    #   virtualServiceHttpMatchUriPrefix             = "/"
+    #   gatewayTlsMode                               = "SIMPLE"
+    #   component                                    = "prometheus"
+    #   gatewaySelector                              = "ingressgateway"
+    #   certificateNamespace                         = var.istioNamespace
+    #   certificateIssuerRefName                     = var.issuer_name_prod
+    #   namespace                                    = var.monitoringNamespace
+    #   gatewayName                                  = "istio-ingressgateway-prometheus"
+    #   virtualServiceName                           = "istio-virtualservice-prometheus"
+    #   secretName                                   = "prometheus-${var.issuer_name_prod}"
+    #   hosts                                        = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   commonName                                   = "prometheus.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-prometheus"
+    #   virtualServiceHttpRouteDestinationHost       = "prometheus-server.${var.monitoringNamespace}.svc.cluster.local"
+    # },
     # headlamp = {
     #   virtualServiceHttpRouteDestinationPortNumber = 80
     #   virtualServiceHttpMatchUriPrefix             = "/"

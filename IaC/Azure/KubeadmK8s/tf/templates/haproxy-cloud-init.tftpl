@@ -9,95 +9,155 @@ runcmd:
   - wget -qO /usr/share/keyrings/HAPROXY-key-community.asc https://pks.haproxy.com/linux/community/RPM-GPG-KEY-HAProxy
   - echo "deb [signed-by=/usr/share/keyrings/HAPROXY-key-community.asc] https://www.haproxy.com/download/haproxy/performance/ubuntu/ha35 resolute main" | sudo tee /etc/apt/sources.list.d/haproxy.list
   - apt-get update
-  - apt-get install -y haproxy-awslc
-  - sed -i.bak 's/^\([[:space:]]*\)timeout connect 5000$/\1timeout connect 5s/' /etc/haproxy/haproxy.cfg
-  - sed -i.bak 's/^\([[:space:]]*\)timeout server  50000$/\1timeout server 30s/' /etc/haproxy/haproxy.cfg
-  - sed -i.bak 's/^\([[:space:]]*\)timeout client  50000$/\1timeout client 30s/' /etc/haproxy/haproxy.cfg
-  - sed -i.bak 's/^\([[:space:]]*\)timeout server 30s$/&\n\1timeout client-fin 5s/' /etc/haproxy/haproxy.cfg
-  - sed -i.bak 's/^\([[:space:]]*\)option[[:space:]]\+dontlognull.*/&\n\1option  tcpka/' /etc/haproxy/haproxy.cfg
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "frontend stats" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        mode http" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        bind *:${HAPROXY_STATS_BIND_PORT}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stats enable" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stats uri ${HAPROXY_STATS_URI_PATH}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stats show-modules" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stats refresh ${HAPROXY_STATS_WEB_PAGE_REFRESH_RATE}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stats auth ${HAPROXY_USERNAME}:${HAPROXY_PASSWORD}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "frontend k8s-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        bind :${APISERVER_BIND_PORT}" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        timeout client 1h" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        acl trusted_admin src 10.240.0.0/16 10.244.0.0/16 127.0.0.1" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection accept if trusted_admin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection track-sc0 src" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if { sc_get_gpc0(0) gt 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 150 } { sc_inc_gpc0(0) ge 0 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        default_backend kube-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "backend kube-api-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option tcp-check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        timeout server 1h" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        timeout tunnel 1h" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-%{ for config_master_key, config_master_value in config_master }
-  - echo "        server ${config_master_key} ${config_master_value}:${APISERVER_BIND_PORT} check" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-%{ endfor }
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "frontend k8s-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        bind :80" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        timeout client 10m" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection track-sc0 src" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 1000 } || { sc_conn_cur(0) gt 500 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        default_backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "backend kube-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option httpchk" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        http-check connect port 30021" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        http-check send meth GET uri /healthz/ready ver HTTP/1.1 hdr host istio-ingressgateway" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        http-check expect status 200" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-%{ for config_worker_key, config_worker_value in config_worker }
-  - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTP} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-%{ endfor }
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "frontend k8s-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        bind :443" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option tcplog" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        timeout client 10m" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection track-sc0 src" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        tcp-request connection reject if { sc_conn_rate(0) gt 1000 } || { sc_conn_cur(0) gt 500 }" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        default_backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        option httpchk" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        http-check connect port 30021" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        http-check send meth GET uri /healthz/ready ver HTTP/1.1 hdr host istio-ingressgateway" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        http-check expect status 200" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        default-server inter 10s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-%{ for config_worker_key, config_worker_value in config_worker }
-  - echo "        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTPS} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-%{ endfor }
+  - apt-get install -y haproxy-awslc ufw socat
+
+  # 1. Kernel Sysctl Network & DDoS Hardening
+  - |
+    cat <<'EOF' > /etc/sysctl.d/99-haproxy-ddos.conf
+    net.ipv4.tcp_syncookies = 1
+    net.ipv4.tcp_max_syn_backlog = 16384
+    net.core.somaxconn = 16384
+    net.core.netdev_max_backlog = 16384
+    net.ipv4.tcp_synack_retries = 2
+    net.ipv4.tcp_syn_retries = 2
+    net.ipv4.tcp_fin_timeout = 15
+    net.ipv4.tcp_tw_reuse = 1
+    net.ipv4.tcp_max_tw_buckets = 262144
+    net.ipv4.ip_local_port_range = 1024 65535
+    net.netfilter.nf_conntrack_max = 262144
+    net.netfilter.nf_conntrack_tcp_timeout_syn_recv = 15
+    net.netfilter.nf_conntrack_tcp_timeout_time_wait = 15
+    net.netfilter.nf_conntrack_tcp_timeout_established = 3600
+    net.ipv4.conf.all.rp_filter = 2
+    net.ipv4.conf.default.rp_filter = 2
+    net.ipv4.icmp_echo_ignore_broadcasts = 1
+    net.ipv4.icmp_ignore_bogus_error_responses = 1
+    net.ipv4.conf.all.accept_redirects = 0
+    net.ipv4.conf.all.send_redirects = 0
+    EOF
+  - modprobe nf_conntrack || true
+  - sysctl --system
+
+  # 2. UFW Firewall & Stateless Conntrack Bypass for Ports 80/443
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp comment 'SSH'
+  - ufw allow 80/tcp comment 'HTTP Ingress'
+  - ufw allow 443/tcp comment 'HTTPS Ingress'
+  - ufw allow ${APISERVER_BIND_PORT}/tcp comment 'K8s API Server'
+  - |
+    cat <<'EOF' >> /etc/ufw/before.rules
+
+    *raw
+    :PREROUTING ACCEPT [0:0]
+    :OUTPUT ACCEPT [0:0]
+    -A PREROUTING -p tcp -m multiport --dports 80,443 -j NOTRACK
+    -A OUTPUT -p tcp -m multiport --sports 80,443 -j NOTRACK
+    COMMIT
+    EOF
+  - ufw --force enable
+
+  # 3. Tune Default HAProxy Global & Defaults Blocks
+  - sed -i.bak 's/^\([[:space:]]*\)daemon$/&\n\1maxconn 50000/' /etc/haproxy/haproxy.cfg
+  - sed -i 's/^\([[:space:]]*\)timeout connect[[:space:]]\+5000$/\1timeout connect 5s/' /etc/haproxy/haproxy.cfg
+  - sed -i 's/^\([[:space:]]*\)timeout client[[:space:]]\+50000$/\1timeout client 30s/' /etc/haproxy/haproxy.cfg
+  - sed -i 's/^\([[:space:]]*\)timeout server[[:space:]]\+50000$/\1timeout server 30s\n\1timeout client-fin 5s\n\1timeout http-request 10s/' /etc/haproxy/haproxy.cfg
+  - sed -i 's/^\([[:space:]]*\)option[[:space:]]\+dontlognull.*/&\n\1option  tcpka/' /etc/haproxy/haproxy.cfg
+
+  # 4. Append Stats, K8s API, HTTP, and HTTPS Frontends & Backends
+  - |
+    cat <<'EOF' >> /etc/haproxy/haproxy.cfg
+    frontend stats
+            mode http
+            bind 127.0.0.1:${HAPROXY_STATS_BIND_PORT}
+            stats enable
+            stats uri ${HAPROXY_STATS_URI_PATH}
+            stats show-modules
+            stats refresh ${HAPROXY_STATS_WEB_PAGE_REFRESH_RATE}
+            stats auth ${HAPROXY_USERNAME}:${HAPROXY_PASSWORD}
+
+    frontend k8s-api-server
+            mode tcp
+            bind :${APISERVER_BIND_PORT}
+            option tcplog
+            timeout client 1h
+
+            acl trusted_admin src ${SERVICECIDR} ${PODNETWORKCIDR} ${K8SNODESSUBNETRANGE} 127.0.0.1
+            tcp-request connection accept if trusted_admin
+
+            stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur,gpc0
+            tcp-request connection track-sc0 src
+            tcp-request connection reject if { sc_get_gpc0(0) gt 0 }
+            tcp-request connection reject if { sc_conn_rate(0) gt 150 } || { sc_conn_cur(0) gt 100 } { sc_inc_gpc0(0) ge 0 }
+
+            default_backend kube-api-server
+
+    backend kube-api-server
+            mode tcp
+            option tcp-check
+            balance roundrobin
+            timeout server 1h
+            timeout tunnel 1h
+            default-server inter 3s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100
+    %{ for config_master_key, config_master_value in config_master ~}
+        server ${config_master_key} ${config_master_value}:${APISERVER_BIND_PORT} check
+    %{ endfor ~}
+
+    frontend k8s-http-server
+            mode tcp
+            bind :80
+            option tcplog
+            timeout client 30s
+
+            stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur
+            tcp-request connection track-sc0 src
+            tcp-request connection reject if { sc_conn_rate(0) gt 500 } || { sc_conn_cur(0) gt 150 }
+
+            default_backend kube-http-server
+
+    backend kube-http-server
+            mode tcp
+            balance roundrobin
+            timeout server 30s
+            option httpchk
+            http-check connect port ${NODE_PORT_STATUS}
+            http-check send meth GET uri /healthz/ready ver HTTP/1.1 hdr host istio-ingressgateway
+            http-check expect status 200
+            default-server inter 3s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100
+    %{ for config_worker_key, config_worker_value in config_worker ~}
+        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTP} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2
+    %{ endfor ~}
+
+    frontend k8s-https-server
+            mode tcp
+            bind :443
+            option tcplog
+            timeout client 30s
+
+            stick-table type ipv6 size 100k expire 30s store conn_rate(10s),conn_cur
+            tcp-request connection track-sc0 src
+            tcp-request connection reject if { sc_conn_rate(0) gt 500 } || { sc_conn_cur(0) gt 150 }
+
+            default_backend kube-https-server
+
+    backend kube-https-server
+            mode tcp
+            balance roundrobin
+            timeout server 30s
+            option httpchk
+            http-check connect port ${NODE_PORT_STATUS}
+            http-check send meth GET uri /healthz/ready ver HTTP/1.1 hdr host istio-ingressgateway
+            http-check expect status 200
+            default-server inter 3s downinter 5s rise 2 fall 2 slowstart 60s maxconn 250 maxqueue 256 weight 100
+    %{ for config_worker_key, config_worker_value in config_worker ~}
+        server ${config_worker_key} ${config_worker_value}:${NODE_PORT_HTTPS} send-proxy-v2 check port ${NODE_PORT_STATUS} inter 3s fall 3 rise 2
+    %{ endfor ~}
+
+    EOF
+
+  # 5. Validate & Start HAProxy
+  - haproxy -c -f /etc/haproxy/haproxy.cfg
   - systemctl daemon-reload
+  - systemctl enable haproxy.service
   - systemctl restart haproxy.service
+

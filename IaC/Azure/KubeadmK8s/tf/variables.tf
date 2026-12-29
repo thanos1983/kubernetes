@@ -230,16 +230,28 @@ variable "knativeEventingNamespace" {
   default     = "knative-eventing"
 }
 
-variable "podNetworkCidr" {
-  description = "Specify range of IP addresses for the pod network."
-  type        = string
-  default     = "10.244.0.0/16"
-}
-
 variable "serviceCidr" {
   description = "Specify range of IP addresses for the service network."
   type        = string
   default     = "10.200.0.0/16"
+}
+
+variable "virtualNetworkRange" {
+  description = "Azure Virtual Network IP range."
+  type        = string
+  default = "10.240.0.0/16"
+}
+
+variable "k8sNodesSubnetRange" {
+  description = "Azure Virtual Subnet Network IP range."
+  type        = string
+  default = "10.240.0.0/16"
+}
+
+variable "podNetworkCidr" {
+  description = "Specify range of IP addresses for the pod network."
+  type        = string
+  default     = "10.244.0.0/16"
 }
 
 variable "ingressReplicaCount" {
