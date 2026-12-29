@@ -167,6 +167,7 @@ locals {
         custom_data = base64encode(templatefile("${path.module}/templates/haproxy-cloud-init.tftpl", {
           SERVICECIDR                         = var.serviceCidr
           PODNETWORKCIDR                      = var.podNetworkCidr
+          K8SNODESSUBNETRANGE                 = var.k8sNodesSubnetRange
           HAPROXY_STATS_URI_PATH              = var.haProxyStatsUriPath
           HAPROXY_STATS_BIND_PORT             = var.haProxyStatsBindPort
           NODE_PORT_HTTP                      = var.kubeServerNodePortHttp
