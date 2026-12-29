@@ -64,9 +64,6 @@ runcmd:
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        default_backend kube-https-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "        default_backend kube-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
-  - echo "" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "backend kube-http-server" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        mode tcp" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
   - echo "        balance roundrobin" | tee -a /etc/haproxy/haproxy.cfg > /dev/null
