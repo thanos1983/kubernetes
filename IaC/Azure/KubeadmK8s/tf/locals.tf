@@ -26,41 +26,28 @@ locals {
 
   security_rules = [
     {
-      name                       = "Allow-VNet-NodePorts"
+      name                       = "SSH-HHTP-HHTPS-KubeApi-HAProxyStats"
       priority                   = 100
-      description                = "Allow HAProxy to Istio NodePorts."
-      direction                  = "Inbound"
-      access                     = "Allow"
-      protocol                   = "Tcp"
-      source_port_range          = "*"
-      destination_address_prefix = "*"
-      destination_port_ranges    = [var.kubeServerNodePortStatus, var.kubeServerNodePortHttp, var.kubeServerNodePortHttps]
-      source_address_prefixes    = ["${local.haPoxyLoadBalancer.haProxyLbMaster.network_interface.ip_configuration.private_ip_address}/32", "${local.haPoxyLoadBalancer.haProxyLbSlave.network_interface.ip_configuration.private_ip_address}/32"]
-    },
-    {
-      name                       = "Allow-Bastion-SSH"
-      priority                   = 110
-      description                = "SSH Bastion rule port 22 allow to jump to nodes."
+      description                = "SSH rule port 22 and Kube Api for port 6443, 80, 443, 9000."
       direction                  = "Inbound"
       access                     = "Allow"
       protocol                   = "Tcp"
       source_port_range          = "*"
       source_address_prefix      = "*"
       destination_address_prefix = "*"
-      destination_port_ranges    = ["22"]
-      source_address_prefixes    = ["${local.haPoxyLoadBalancer.haProxyLbMaster.network_interface.ip_configuration.private_ip_address}/32", "${local.haPoxyLoadBalancer.haProxyLbSlave.network_interface.ip_configuration.private_ip_address}/32"]
+      destination_port_ranges    = ["22", "80", "443", "6443", "9000"]
     },
     {
-      name                       = "Allow-VNet-Internal"
-      priority                   = 120
-      description                = "Allow Virtual Network Communication between nodes."
+      name                       = "Allow-HAProxy-to-Istio-NodePorts"
+      priority                   = 200
+      description                = "Allow HAProxy to Istio NodePorts."
       direction                  = "Inbound"
       access                     = "Allow"
-      protocol                   = "*"
+      protocol                   = "Tcp"
+      destination_address_prefix = "*"
       source_port_range          = "*"
-      destination_port_range     = "*"
-      source_address_prefix      = "VirtualNetwork"
-      destination_address_prefix = "VirtualNetwork"
+      destination_port_ranges    = [var.kubeServerNodePortStatus, var.kubeServerNodePortHttp, var.kubeServerNodePortHttps]
+      source_address_prefixes    = ["${local.haPoxyLoadBalancer.haProxyLbMaster.network_interface.ip_configuration.private_ip_address}/32", "${local.haPoxyLoadBalancer.haProxyLbSlave.network_interface.ip_configuration.private_ip_address}/32"]
     },
     {
       name                       = "Deny-Internet-to-NodePorts"
