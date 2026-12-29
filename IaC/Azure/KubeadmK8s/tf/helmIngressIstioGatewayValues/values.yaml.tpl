@@ -11,10 +11,6 @@ podAnnotations:
 
 service:
   type: NodePort
-  externalIPs:
-%{ for EXTERNAL_IP in EXTERNAL_IPS ~}
-    - ${EXTERNAL_IP}
-%{ endfor ~}
   externalTrafficPolicy: Local
   ports:
     - name: status-port
