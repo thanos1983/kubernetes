@@ -1,0 +1,16 @@
+---
+# tasks file for IaC/Azure/KubeadmK8s/tf/roles/cloudInit
+- name: Wait for SSH Connection until the node becomes accessible
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: waitForSshConnection
+
+- name: Gathers facts about remote host
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: setup
+
+- name: Wait for Node to complete Cloud Init file deployment
+  ansible.builtin.include_role:
+    name: common
+    tasks_from: cloudInit
