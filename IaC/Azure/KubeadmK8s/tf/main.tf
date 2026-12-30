@@ -250,8 +250,8 @@ module "project_k8s_ansible_playbook_generate_certs" {
   }
 }
 
-# Ansible role to wait for HAProxy node(s) to become available
-module "project_k8s_ansible_playbook_load_balancer" {
+# Ansible role to wait for Cloud Init file on node(s) to complete
+module "project_k8s_ansible_wait_for_cloud_init" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
   for_each   = local.haPoxyLoadBalancer
   playbook   = var.playbook
@@ -293,7 +293,7 @@ resource "terraform_data" "prime_master_node" {
     ]
   }
   depends_on = [
-    module.project_k8s_ansible_playbook_load_balancer
+    module.project_k8s_ansible_wait_for_cloud_init
   ]
 }
 
@@ -391,7 +391,13 @@ resource "terraform_data" "worker_nodes" {
   }
 
   provisioner "local-exec" {
-    command = "kubectl label node ${lower(each.value.linux_virtual_machine.name)} kubernetes.io/role=worker --kubeconfig ${local.kubeConfigDestination}"
+    command = <<-EOT
+      until kubectl get node ${lower(each.value.linux_virtual_machine.name)} --kubeconfig ${local.kubeConfigDestination} >/dev/null 2>&1; do
+        echo "Waiting for ${lower(each.value.linux_virtual_machine.name)} to register..."
+        sleep 5
+      done
+      kubectl label node ${lower(each.value.linux_virtual_machine.name)} kubernetes.io/role=worker --kubeconfig ${local.kubeConfigDestination} --overwrite
+    EOT
   }
 
   depends_on = [

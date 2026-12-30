@@ -239,13 +239,13 @@ variable "serviceCidr" {
 variable "virtualNetworkRange" {
   description = "Azure Virtual Network IP range."
   type        = string
-  default = "10.240.0.0/16"
+  default     = "10.240.0.0/16"
 }
 
 variable "k8sNodesSubnetRange" {
   description = "Azure Virtual Subnet Network IP range."
   type        = string
-  default = "10.240.0.0/16"
+  default     = "10.240.0.0/16"
 }
 
 variable "podNetworkCidr" {
