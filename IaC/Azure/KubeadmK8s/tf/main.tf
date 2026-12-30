@@ -253,7 +253,7 @@ module "project_k8s_ansible_playbook_generate_certs" {
 # Ansible role to wait for Cloud Init file on node(s) to complete
 module "project_k8s_ansible_wait_for_cloud_init" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  for_each   = local.haPoxyLoadBalancer
+  for_each   = merge(local.haPoxyLoadBalancer, local.master_nodes, local.worker_nodes)
   playbook   = var.playbook
   replayable = var.replayable
   tags       = each.value.tags
