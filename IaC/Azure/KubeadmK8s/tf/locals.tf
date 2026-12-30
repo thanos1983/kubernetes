@@ -78,7 +78,7 @@ locals {
 
   haPoxyLoadBalancer = {
     haProxyLbMaster = {
-      tags = ["highAvailabilityProxy"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -131,7 +131,7 @@ locals {
       }
     }
     haProxyLbSlave = {
-      tags = ["highAvailabilityProxy"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -187,7 +187,7 @@ locals {
 
   master_nodes = {
     master01 = {
-      tags = ["k8sPrimeMasterNode"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -221,7 +221,7 @@ locals {
       }
     },
     master02 = {
-      tags = ["k8sSecondaryMasterNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -255,7 +255,7 @@ locals {
       }
     },
     master03 = {
-      tags = ["k8sSecondaryMasterNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -292,7 +292,7 @@ locals {
 
   worker_nodes = {
     worker01 = {
-      tags = ["k8sWorkerNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -326,7 +326,7 @@ locals {
       }
     },
     worker02 = {
-      tags = ["k8sWorkerNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -360,7 +360,7 @@ locals {
       }
     },
     worker03 = {
-      tags = ["k8sWorkerNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"

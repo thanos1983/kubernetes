@@ -9,6 +9,8 @@
       tags: [ ping ]
     - role: knative
       tags: [ knative ]
+    - role: cloudInit
+      tags: [ cloudInit ]
     - role: k8sIssuer
       tags: [ k8sIssuer ]
     - role: k8sStorage
@@ -19,5 +21,3 @@
       tags: [ IstioGWRoutes ]
     - role: k8sPrerequisites
       tags: [ k8sPrerequisites ]
-    - role: highAvailabilityProxy
-      tags: [ highAvailabilityProxy ]
