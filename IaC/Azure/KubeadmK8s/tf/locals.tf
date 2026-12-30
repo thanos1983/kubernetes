@@ -667,6 +667,13 @@ locals {
           accessModes = [
             "ReadWriteOnce"
           ]
+          persistent_volume_source_block = {
+            azure_disk = {
+              caching_mode  = "None"
+              data_disk_uri = module.project_azure_disks["prometheus"].id
+              disk_name     = module.project_azure_disks["prometheus"].name
+            }
+          }
           persistentVolumeReclaimPolicy = "Retain"
           storageClassName              = var.managedDisks["prometheus"].storage_class_name
           csi = {
@@ -723,6 +730,13 @@ locals {
           accessModes = [
             "ReadWriteOnce"
           ]
+          persistent_volume_source_block = {
+            azure_disk = {
+              caching_mode  = "None"
+              data_disk_uri = module.project_azure_disks["prometheus"].id
+              disk_name     = module.project_azure_disks["prometheus"].name
+            }
+          }
           persistentVolumeReclaimPolicy = "Retain"
           storageClassName              = var.managedDisks["prometheus"].storage_class_name
           csi = {
@@ -777,6 +791,13 @@ locals {
           accessModes = [
             "ReadWriteOnce"
           ]
+          persistent_volume_source_block = {
+            azure_disk = {
+              caching_mode  = "None"
+              data_disk_uri = module.project_azure_disks["grafana"].id
+              disk_name     = module.project_azure_disks["grafana"].name
+            }
+          }
           persistentVolumeReclaimPolicy = "Retain"
           storageClassName              = var.managedDisks["grafana"].storage_class_name
           csi = {
@@ -875,6 +896,13 @@ locals {
           accessModes = [
             "ReadWriteOnce"
           ]
+          persistent_volume_source_block = {
+            azure_disk = {
+              caching_mode  = "None"
+              data_disk_uri = module.project_azure_disks["tempo-storage"].id
+              disk_name     = module.project_azure_disks["tempo-storage"].name
+            }
+          }
           persistentVolumeReclaimPolicy = "Retain"
           storageClassName              = var.managedDisks["tempo-storage"].storage_class_name
           csi = {

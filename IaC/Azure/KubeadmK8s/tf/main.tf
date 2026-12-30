@@ -507,6 +507,7 @@ module "project_k8s_storage_class_volume" {
     access_modes                     = each.value.persistentVolume.spec.accessModes
     storage_class_name               = each.value.persistentVolume.spec.storageClassName
     persistent_volume_reclaim_policy = each.value.persistentVolume.spec.persistentVolumeReclaimPolicy
+    persistent_volume_source_block   = each.value.persistentVolume.spec.persistent_volume_source_block
   }
 
   depends_on = [
@@ -522,7 +523,7 @@ module "project_k8s_storage_class_volume_claim" {
   metadata_block = {
     name = each.value.persistentVolumeClaim.metadata.name
   }
-  spec_block = {
+  spec_blocks = {
     resources_block    = each.value.persistentVolumeClaim.spec.resources
     volume_name        = each.value.persistentVolumeClaim.spec.volumeName
     access_modes       = each.value.persistentVolumeClaim.spec.accessModes

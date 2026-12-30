@@ -20,7 +20,7 @@ provider "helm" {
 }
 
 provider "kubernetes" {
-  config_path = "${path.module}/kube/config"
+  config_path = local.kubeConfigDestination
 }
 
 provider "external" {}
