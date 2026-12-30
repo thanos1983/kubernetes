@@ -32,6 +32,10 @@ terraform {
       source  = "loafoe/ssh"
       version = "2.9.0"
     }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "3.6.0"
+    }
   }
   backend "azurerm" {}
   required_version = ">= 0.18.0"

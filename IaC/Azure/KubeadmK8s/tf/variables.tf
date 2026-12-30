@@ -182,12 +182,6 @@ variable "cloudflare_api_token_name" {
   default     = "api_token_cloudflare_external_dns"
 }
 
-variable "faasNamespace" {
-  description = "The name space that we will use to deploy FaaS resources."
-  type        = string
-  default     = "faas"
-}
-
 variable "kubescapeNamespace" {
   description = "The name space that we will use to deploy kubescape resources."
   type        = string
@@ -239,13 +233,13 @@ variable "serviceCidr" {
 variable "virtualNetworkRange" {
   description = "Azure Virtual Network IP range."
   type        = string
-  default = "10.240.0.0/16"
+  default     = "10.240.0.0/16"
 }
 
 variable "k8sNodesSubnetRange" {
   description = "Azure Virtual Subnet Network IP range."
   type        = string
-  default = "10.240.0.0/16"
+  default     = "10.240.0.0/16"
 }
 
 variable "podNetworkCidr" {
