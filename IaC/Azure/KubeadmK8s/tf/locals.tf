@@ -5,6 +5,80 @@ locals {
   knativeDomain         = "knative.${local.decoded_vault_yaml.cloudflare.zone}"
   vault_file            = "${path.module}/roles/k8s/files/certificate-custom-key.yml"
 
+  namespaces = {
+    faas = {
+      name = "faas"
+      labels = {
+        istio-injection = "enabled"
+      }
+    }
+    monitoring = {
+      labels = {
+        istio-injection = "enabled"
+      }
+      name = var.monitoringNamespace
+    }
+    certManager = {
+      name = var.certManagerNamespace
+    }
+    istio = {
+      name = var.istioNamespace
+    }
+    openwebui = {
+      name = var.openWebuiNamespace
+    }
+    dashboard = {
+      labels = {
+        istio-injection = "enabled"
+      }
+      name : var.kubernetesDashboardNamespace
+    }
+  }
+
+  secrets = {
+    certManager = {
+      name      = var.cloudflare_secretKeyRef_name
+      namespace = var.certManagerNamespace
+      data = {
+        api-token = base64encode(module.project_cloudflare_api_token.value)
+      }
+    }
+    istio = {
+      name      = var.cloudflare_secretKeyRef_name
+      namespace = var.istioNamespace
+      data = {
+        api-token = base64encode(module.project_cloudflare_api_token.value)
+      }
+    }
+    tempo = {
+      name      = var.tempoSecretName
+      namespace = var.monitoringNamespace
+      data = {
+        tempo-traces-key = base64encode(module.project_storage_account.primary_access_key)
+      }
+    }
+    azureDiskCsiDriver = {
+      name      = var.cloudConfigSecretName
+      namespace = var.kubeNamespace
+      data = {
+        cloud-config = jsonencode({
+          "cloud" : base64encode("AzurePublicCloud"),
+          "vnetName" : base64encode(module.project_virtual_network.name),
+          "location" : base64encode(module.project_resource_group.location),
+          "resourceGroup" : base64encode(module.project_resource_group.name),
+          "tenantId" : base64encode(data.azurerm_client_config.current.tenant_id),
+          "subnetName" : base64encode(module.project_virtual_network_subnet.name),
+          "aadClientId" : base64encode(module.project_application_azure_disks.client_id),
+          "securityGroupName" : base64encode(module.project_network_security_group.name),
+          "securityGroupResourceGroup" : base64encode(module.project_resource_group.name),
+          "subscriptionId" : base64encode(data.azurerm_client_config.current.subscription_id),
+          "vnetResourceGroup" : base64encode(module.project_virtual_network.resource_group_name)
+          "aadClientSecret" : base64encode(tolist(module.project_application_azure_disks.password).0.value),
+        })
+      }
+    }
+  }
+
   cloudflare_policies = [
     {
       effect = "allow"
@@ -78,7 +152,7 @@ locals {
 
   haPoxyLoadBalancer = {
     haProxyLbMaster = {
-      tags = ["highAvailabilityProxy"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -131,7 +205,7 @@ locals {
       }
     }
     haProxyLbSlave = {
-      tags = ["highAvailabilityProxy"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -187,7 +261,7 @@ locals {
 
   master_nodes = {
     master01 = {
-      tags = ["k8sPrimeMasterNode"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -221,7 +295,7 @@ locals {
       }
     },
     master02 = {
-      tags = ["k8sSecondaryMasterNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -255,7 +329,7 @@ locals {
       }
     },
     master03 = {
-      tags = ["k8sSecondaryMasterNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -292,7 +366,7 @@ locals {
 
   worker_nodes = {
     worker01 = {
-      tags = ["k8sWorkerNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -326,7 +400,7 @@ locals {
       }
     },
     worker02 = {
-      tags = ["k8sWorkerNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -360,7 +434,7 @@ locals {
       }
     },
     worker03 = {
-      tags = ["k8sWorkerNodes"]
+      tags = ["cloudInit"]
       # tags = ["ping"]
       public_ip = {
         sku               = "Standard"
@@ -1302,40 +1376,40 @@ locals {
     #   hosts                                        = "argocd.${local.decoded_vault_yaml.cloudflare.zone}"
     #   virtualServiceHttpRouteDestinationHost       = "argo-cd-argocd-server.${var.argoCdNamespace}.svc.cluster.local"
     # },
-    # grafana = {
-    #   virtualServiceHttpRouteDestinationPortNumber = 80
-    #   virtualServiceHttpMatchUriPrefix             = "/"
-    #   gatewayTlsMode                               = "SIMPLE"
-    #   component                                    = "grafana"
-    #   gatewaySelector                              = "ingressgateway"
-    #   certificateNamespace                         = var.istioNamespace
-    #   certificateIssuerRefName                     = var.issuer_name_prod
-    #   namespace                                    = var.monitoringNamespace
-    #   gatewayName                                  = "istio-ingressgateway-grafana"
-    #   virtualServiceName                           = "istio-virtualservice-grafana"
-    #   secretName                                   = "grafana-${var.issuer_name_prod}"
-    #   hosts                                        = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
-    #   commonName                                   = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
-    #   virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-grafana"
-    #   virtualServiceHttpRouteDestinationHost       = "grafana-community.${var.monitoringNamespace}.svc.cluster.local"
-    # },
-    openwebui = {
+    grafana = {
       virtualServiceHttpRouteDestinationPortNumber = 80
       virtualServiceHttpMatchUriPrefix             = "/"
       gatewayTlsMode                               = "SIMPLE"
-      component                                    = "openwebui"
+      component                                    = "grafana"
       gatewaySelector                              = "ingressgateway"
       certificateNamespace                         = var.istioNamespace
       certificateIssuerRefName                     = var.issuer_name_prod
-      namespace                                    = var.openWebuiNamespace
-      gatewayName                                  = "istio-ingressgateway-openwebui"
-      virtualServiceName                           = "istio-virtualservice-openwebui"
-      secretName                                   = "openwebui-${var.issuer_name_prod}"
-      hosts                                        = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
-      commonName                                   = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
-      virtualServiceHttpRouteDestinationHost       = "open-webui.${var.openWebuiNamespace}.svc.cluster.local"
-      virtualServiceGateways                       = "${var.openWebuiNamespace}/istio-ingressgateway-openwebui"
+      namespace                                    = var.monitoringNamespace
+      gatewayName                                  = "istio-ingressgateway-grafana"
+      virtualServiceName                           = "istio-virtualservice-grafana"
+      secretName                                   = "grafana-${var.issuer_name_prod}"
+      hosts                                        = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
+      commonName                                   = "grafana.${local.decoded_vault_yaml.cloudflare.zone}"
+      virtualServiceGateways                       = "${var.monitoringNamespace}/istio-ingressgateway-grafana"
+      virtualServiceHttpRouteDestinationHost       = "grafana-community.${var.monitoringNamespace}.svc.cluster.local"
     },
+    # openwebui = {
+    #   virtualServiceHttpRouteDestinationPortNumber = 80
+    #   virtualServiceHttpMatchUriPrefix             = "/"
+    #   gatewayTlsMode                               = "SIMPLE"
+    #   component                                    = "openwebui"
+    #   gatewaySelector                              = "ingressgateway"
+    #   certificateNamespace                         = var.istioNamespace
+    #   certificateIssuerRefName                     = var.issuer_name_prod
+    #   namespace                                    = var.openWebuiNamespace
+    #   gatewayName                                  = "istio-ingressgateway-openwebui"
+    #   virtualServiceName                           = "istio-virtualservice-openwebui"
+    #   secretName                                   = "openwebui-${var.issuer_name_prod}"
+    #   hosts                                        = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   commonName                                   = "openwebui.${local.decoded_vault_yaml.cloudflare.zone}"
+    #   virtualServiceHttpRouteDestinationHost       = "open-webui.${var.openWebuiNamespace}.svc.cluster.local"
+    #   virtualServiceGateways                       = "${var.openWebuiNamespace}/istio-ingressgateway-openwebui"
+    # },
     # prometheus = {
     #   virtualServiceHttpRouteDestinationPortNumber = 80
     #   virtualServiceHttpMatchUriPrefix             = "/"

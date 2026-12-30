@@ -251,9 +251,9 @@ module "project_k8s_ansible_playbook_generate_certs" {
 }
 
 # Ansible role to wait for HAProxy node(s) to become available
-module "project_k8s_ansible_playbook_load_balancer" {
+module "project_k8s_ansible_wait_for_cloud_init" {
   source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  for_each   = local.haPoxyLoadBalancer
+  for_each   = merge(local.haPoxyLoadBalancer, local.master_nodes, local.worker_nodes)
   playbook   = var.playbook
   replayable = var.replayable
   tags       = each.value.tags
@@ -293,7 +293,7 @@ resource "terraform_data" "prime_master_node" {
     ]
   }
   depends_on = [
-    module.project_k8s_ansible_playbook_load_balancer
+    module.project_k8s_ansible_wait_for_cloud_init
   ]
 }
 
@@ -391,7 +391,13 @@ resource "terraform_data" "worker_nodes" {
   }
 
   provisioner "local-exec" {
-    command = "kubectl label node ${lower(each.value.linux_virtual_machine.name)} kubernetes.io/role=worker --kubeconfig ${local.kubeConfigDestination}"
+    command = <<-EOT
+      until kubectl get node ${lower(each.value.linux_virtual_machine.name)} --kubeconfig ${local.kubeConfigDestination} >/dev/null 2>&1; do
+        echo "Waiting for ${lower(each.value.linux_virtual_machine.name)} to register..."
+        sleep 5
+      done
+      kubectl label node ${lower(each.value.linux_virtual_machine.name)} kubernetes.io/role=worker --kubeconfig ${local.kubeConfigDestination} --overwrite
+    EOT
   }
 
   depends_on = [
@@ -399,45 +405,32 @@ resource "terraform_data" "worker_nodes" {
   ]
 }
 
-# Creating Prerequisites for Azure Disk CSI driver
-module "project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver" {
-  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  playbook   = var.playbook
-  replayable = var.replayable
-  name       = var.ansible_hostname
-  tags       = ["k8sPrerequisites"]
-  extra_vars = {
-    faasNamespace                = var.faasNamespace
-    azureDiskCsiDriverNamespace  = var.kubeNamespace
-    istioNamespace               = var.istioNamespace
-    secretNameTempo              = var.tempoSecretName
-    ansible_hostname             = var.ansible_hostname
-    openWebuiNamespace           = var.openWebuiNamespace
-    ansible_connection           = var.ansible_connection
-    monitoringNamespace          = var.monitoringNamespace
-    certManagerNamespace         = var.certManagerNamespace
-    secretNameAzureDiskCsiDriver = var.cloudConfigSecretName
-    kubeConfigDestination        = local.kubeConfigDestination
-    secretName                   = var.cloudflare_secretKeyRef_name
-    dashboardNamespace           = var.kubernetesDashboardNamespace
-    secretValue                  = module.project_cloudflare_api_token.value
-    tempoSecretValue             = module.project_storage_account.primary_access_key
-    azureJsonSecretValue = templatefile("${path.module}/azureDiskCsiDriver/azure.json.tftpl", {
-      RESOURCE-GROUP              = module.project_resource_group.name
-      SECURITYGROUPRESOURCE-GROUP = module.project_resource_group.name
-      VNET-NAME                   = module.project_virtual_network.name
-      LOCATION                    = module.project_resource_group.location
-      SUBNET-NAME                 = module.project_virtual_network_subnet.name
-      SECURITYGROUP-NAME          = module.project_network_security_group.name
-      TENANT-ID                   = data.azurerm_client_config.current.tenant_id
-      AADCLIENT-ID                = module.project_application_azure_disks.client_id
-      SUBSCRIPTION-ID             = data.azurerm_client_config.current.subscription_id
-      VNETRESOURCE-GROUP          = module.project_virtual_network.resource_group_name
-      AADCLIENT-SECRET            = tolist(module.project_application_azure_disks.password).0.value
-    })
+# Creating namespaces for helm packages that we do not want to remove during uninstall
+module "project_k8s_namespaces" {
+  source   = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesNamespaceV1"
+  for_each = local.namespaces
+  metadata_block = {
+    name   = each.value.name
+    labels = try(each.value.labels, null)
   }
+
   depends_on = [
     module.project_k8s_local_sensitive_file_kube_config
+  ]
+}
+
+# Creating secrets for helm packages that we do not want to remove during uninstall
+module "project_k8s_secrets" {
+  source   = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesSecretV1"
+  for_each = local.secrets
+  data     = each.value.data
+  metadata_block = {
+    name      = each.value.name
+    namespace = each.value.namespace
+  }
+
+  depends_on = [
+    module.project_k8s_namespaces
   ]
 }
 
@@ -458,7 +451,7 @@ module "project_k8s_cluster_helm_fundamental_charts_deployment" {
   wait_for_jobs     = each.value.wait_for_jobs
   create_namespace  = each.value.create_namespace
   depends_on = [
-    module.project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver
+    module.project_k8s_secrets
   ]
 }
 
@@ -478,27 +471,67 @@ module "project_k8s_cluster_helm_azure_disk_csi_deployment" {
   wait_for_jobs     = local.azure_csi_driver.wait_for_jobs
   create_namespace  = local.azure_csi_driver.create_namespace
   depends_on = [
-    module.project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver,
+    module.project_k8s_secrets,
     module.project_k8s_cluster_helm_fundamental_charts_deployment
   ]
 }
 
 # Creating Kubernetes Persistent Storage Resources
-module "project_ansible_playbook_k8s_persistent_storage" {
-  source     = "git@github.com:thanos1983/terraform//Ansible/modules/Playbook"
-  playbook   = var.playbook
-  tags       = ["k8sStorage"]
-  replayable = var.replayable
-  name       = var.ansible_hostname
-  extra_vars = {
-    ansible_hostname      = var.ansible_hostname
-    ansible_connection    = var.ansible_connection
-    kubeConfigDestination = local.kubeConfigDestination
-    persistentStorage     = jsonencode(local.persistentStorage)
+module "project_k8s_storage_class" {
+  source   = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesStorageClassV1"
+  for_each = local.persistentStorage
+  metadata_block = {
+    name = each.value.storageClass.metadata.name
   }
+
+  storage_provisioner    = each.value.storageClass.provisioner
+  parameters             = each.value.storageClass.parameters
+  reclaim_policy         = each.value.storageClass.reclaimPolicy
+  allow_volume_expansion = each.value.storageClass.allowVolumeExpansion
+
   depends_on = [
     module.project_main_nodes,
     module.project_k8s_cluster_helm_azure_disk_csi_deployment
+  ]
+}
+
+# Creating Kubernetes Persistent Storage Volume Resources
+module "project_k8s_storage_class_volume" {
+  source   = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesPersistentVolumeV1"
+  for_each = local.persistentStorage
+  metadata_block = {
+    name = each.value.persistentVolume.metadata.name
+  }
+  spec_blocks = {
+    capacity                         = each.value.persistentVolume.spec.capacity
+    access_modes                     = each.value.persistentVolume.spec.accessModes
+    storage_class_name               = each.value.persistentVolume.spec.storageClassName
+    persistent_volume_reclaim_policy = each.value.persistentVolume.spec.persistentVolumeReclaimPolicy
+  }
+
+  depends_on = [
+    module.project_main_nodes,
+    module.project_k8s_storage_class
+  ]
+}
+
+# Creating Kubernetes Persistent Storage Volume Claim Resources
+module "project_k8s_storage_class_volume_claim" {
+  source   = "git@github.com:thanos1983/terraform//Kubernetes/modules/KubernetesPersistentVolumeClaimV1"
+  for_each = local.persistentStorage
+  metadata_block = {
+    name = each.value.persistentVolumeClaim.metadata.name
+  }
+  spec_block = {
+    resources_block    = each.value.persistentVolumeClaim.spec.resources
+    volume_name        = each.value.persistentVolumeClaim.spec.volumeName
+    access_modes       = each.value.persistentVolumeClaim.spec.accessModes
+    storage_class_name = each.value.persistentVolumeClaim.spec.storageClassName
+  }
+
+  depends_on = [
+    module.project_main_nodes,
+    module.project_k8s_storage_class_volume
   ]
 }
 
@@ -518,7 +551,7 @@ module "project_k8s_cluster_helm_istio_base_deployment" {
   wait_for_jobs     = local.istio.base.wait_for_jobs
   create_namespace  = local.istio.base.create_namespace
   depends_on = [
-    module.project_ansible_playbook_k8s_persistent_storage
+    module.project_k8s_storage_class
   ]
 }
 
@@ -564,13 +597,6 @@ module "project_k8s_cluster_helm_istio_cni_deployment" {
 
 # Apply istio telemetry tracing
 resource "terraform_data" "telemetry" {
-  connection {
-    agent = true
-    type  = "ssh"
-    user  = var.username
-    host  = module.project_main_nodes["haProxyLbMaster"].public_ip_address
-  }
-
   provisioner "local-exec" {
     command = "kubectl apply -f ${path.module}/tracing/tracing.yaml --kubeconfig ${local.kubeConfigDestination}"
   }

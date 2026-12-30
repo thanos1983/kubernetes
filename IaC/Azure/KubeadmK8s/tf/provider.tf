@@ -19,6 +19,10 @@ provider "helm" {
   }
 }
 
+provider "kubernetes" {
+  config_path = "${path.module}/kube/config"
+}
+
 provider "external" {}
 provider "ansible" {}
 provider "local" {}
