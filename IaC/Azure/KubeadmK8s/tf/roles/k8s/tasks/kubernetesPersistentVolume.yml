@@ -2,6 +2,7 @@
 # tasks file for IaC/k8s/tf/roles/k8s PersistentVolume
 - name: Create k8s PersistentVolume
   kubernetes.core.k8s:
+    wait: false
     state: present
     definition:
       apiVersion: v1
@@ -27,3 +28,7 @@
     kubeconfig: "{{ kubeConfigDestination | default('~/.kube/config') }}"
   loop: "{{ lookup('ansible.builtin.dict', k8sStorageVars) }}"
   when: item.value.persistentVolume is defined
+  register: pv_result
+  until: pv_result is succeeded
+  retries: 2
+  delay: 5

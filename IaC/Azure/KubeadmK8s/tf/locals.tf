@@ -1,7 +1,7 @@
 locals {
   vault_dir_file        = "${path.module}/vault/vault.yml"
-  kubeConfigDestination = "${path.module}/${var.kubeConfigFilename}"
   decoded_vault_yaml    = yamldecode(module.project_ansible_vault.yaml)
+  kubeConfigDestination = abspath("${path.module}/${var.kubeConfigFilename}")
   knativeDomain         = "knative.${local.decoded_vault_yaml.cloudflare.zone}"
   vault_file            = "${path.module}/roles/k8s/files/certificate-custom-key.yml"
 

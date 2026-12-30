@@ -443,7 +443,10 @@ module "project_k8s_ansible_playbook_prerequisites_azure_disk_csi_driver" {
     })
   }
   depends_on = [
-    module.project_k8s_local_sensitive_file_kube_config
+    terraform_data.prime_master_node,
+    terraform_data.secondary_master_nodes,
+    terraform_data.worker_nodes,
+    module.project_k8s_local_sensitive_file_kube_config,
   ]
 }
 
