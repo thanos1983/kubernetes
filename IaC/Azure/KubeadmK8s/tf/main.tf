@@ -289,9 +289,12 @@ resource "terraform_data" "prime_master_node" {
 
   provisioner "remote-exec" {
     inline = [
-      "sudo kubeadm init --upload-certs --control-plane-endpoint=${local.decoded_vault_yaml.cloudflare.zone} --apiserver-bind-port=${var.kubeServerApiServerBindPort} --certificate-key=${trimspace(data.external.certs.result.certs)} --cri-socket=${var.criSocket} --pod-network-cidr=${var.podNetworkCidr} --service-cidr=${var.serviceCidr}"
+      "set -ex",
+      "sudo systemctl is-active --quiet crio || sudo systemctl start crio",
+      "sudo kubeadm init --kubernetes-version=$(kubeadm version -o short) --upload-certs --control-plane-endpoint=${local.decoded_vault_yaml.cloudflare.zone} --apiserver-bind-port=${var.kubeServerApiServerBindPort} --certificate-key=${trimspace(data.external.certs.result.certs)} --cri-socket=${var.criSocket} --pod-network-cidr=${var.podNetworkCidr} --service-cidr=${var.serviceCidr} 2>&1 | tee /tmp/kubeadm-init.log || { cat /tmp/kubeadm-init.log; exit 1; }"
     ]
   }
+
   depends_on = [
     module.project_k8s_ansible_wait_for_cloud_init
   ]
@@ -361,7 +364,7 @@ resource "terraform_data" "secondary_master_nodes" {
 
   provisioner "remote-exec" {
     inline = [
-      "sudo ${trimspace(data.external.token.result.token)} --control-plane --certificate-key=${data.external.certs.result.certs} --cri-socket=${var.criSocket} --control-plane",
+      "sudo ${trimspace(data.external.token.result.token)} --control-plane --certificate-key=${trimspace(data.external.certs.result.certs)} --cri-socket=${var.criSocket} --control-plane",
     ]
   }
 
