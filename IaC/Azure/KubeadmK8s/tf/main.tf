@@ -576,13 +576,6 @@ module "project_k8s_cluster_helm_istio_cni_deployment" {
 
 # Apply istio telemetry tracing
 resource "terraform_data" "telemetry" {
-  connection {
-    agent = true
-    type  = "ssh"
-    user  = var.username
-    host  = module.project_main_nodes["haProxyLbMaster"].public_ip_address
-  }
-
   provisioner "local-exec" {
     command = "kubectl apply -f ${path.module}/tracing/tracing.yaml --kubeconfig ${local.kubeConfigDestination}"
   }
@@ -609,6 +602,21 @@ module "project_k8s_cluster_helm_istio_gateway_deployment" {
   create_namespace  = local.istio.gateway.create_namespace
   depends_on = [
     module.project_k8s_cluster_helm_istio_cni_deployment
+  ]
+}
+
+# Create the coraza WAF
+resource "terraform_data" "coraza_waf" {
+  triggers_replace = [
+    module.project_k8s_cluster_helm_istio_gateway_deployment.id
+  ]
+
+  provisioner "local-exec" {
+    command = "kubectl apply -f ${path.module}/corazaWaf/wasmPlugin.yaml --kubeconfig ${local.kubeConfigDestination}"
+  }
+
+  depends_on = [
+    module.project_k8s_cluster_helm_istio_gateway_deployment
   ]
 }
 

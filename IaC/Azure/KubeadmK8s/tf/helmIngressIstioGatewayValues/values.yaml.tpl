@@ -7,7 +7,7 @@ autoscaling:
 
 # Applying the PROXY protocol only to your specific ingress gateway release
 podAnnotations:
-  proxy.istio.io/config: '{"gatewayTopology" : { "proxyProtocol": {} }}'
+  proxy.istio.io/config: '{"gatewayTopology" : { "proxyProtocol": {}, "numTrustedProxies": 1 }}'
 
 service:
   type: NodePort
